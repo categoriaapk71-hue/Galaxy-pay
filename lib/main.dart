@@ -1948,6 +1948,7 @@ class ExtratoTab extends StatelessWidget {
               style: TextStyle(color: suave)),
         ],
       );
+}
 
 class CartaoTab extends StatefulWidget {
   const CartaoTab({super.key});
