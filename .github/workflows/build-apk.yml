@@ -1,28 +1,37 @@
-name: Build Galaxy Pay APK
-on: [workflow_dispatch, push]
+name: Build Galaxy Pay APK (Kotlin)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [kotlin]
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: '17'}
-      - uses: subosito/flutter-action@v2
-        with: {flutter-version: '3.24.5', channel: stable}
-      - name: Regenerate Android scaffolding (wrapper jar/icons are binary, not in repo)
-        run: flutter create --platforms=android --project-name galaxy_pay --org br.galaxypay .
-      - name: Restore app label and internet permission
-        run: |
-          python3 - <<'PYEOF'
-          import pathlib
-          p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
-          s = p.read_text()
-          s = s.replace('android:label="galaxy_pay"', 'android:label="Galaxy Pay"')
-          if 'android.permission.INTERNET' not in s:
-              s = s.replace('<application', '<uses-permission android:name="android.permission.INTERNET"/>\n    <application', 1)
-          p.write_text(s)
-          PYEOF
-      - run: flutter pub get
-      - run: flutter build apk --release --target-platform android-arm,android-arm64
-      - uses: actions/upload-artifact@v4
-        with: {name: galaxy-pay-apk, path: build/app/outputs/flutter-apk/app-release.apk}
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Regenerar Gradle wrapper (jar nao esta no repo)
+        run: gradle wrapper --gradle-version 8.7 && chmod +x gradlew
+      - name: Build APK simulacao debug e AAB simulacao release
+        run: ./gradlew :app:assembleSimulacaoDebug :app:bundleSimulacaoRelease
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: galaxy-pay-simulacao-debug-apk
+          path: app/build/outputs/apk/simulacao/debug/*.apk
+          if-no-files-found: error
+      - name: Upload AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: galaxy-pay-simulacao-release-aab
+          path: app/build/outputs/bundle/simulacaoRelease/*.aab
+          if-no-files-found: error
