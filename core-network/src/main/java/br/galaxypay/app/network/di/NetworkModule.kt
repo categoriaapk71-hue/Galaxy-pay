@@ -1,6 +1,6 @@
 package br.galaxypay.app.network.di
 
-import br.galaxypay.app.network.BuildConfig
+import br.galaxypay.core.network.BuildConfig
 import br.galaxypay.app.network.GalaxyApi
 import br.galaxypay.app.network.GalaxyApiClient
 import br.galaxypay.app.network.NetworkConfig
