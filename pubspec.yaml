@@ -1,0 +1,14 @@
+name: galaxy_pay
+description: "Galaxy Pay - prototipo de teste, simulado, sem dinheiro real."
+publish_to: 'none'
+version: 0.3.0+4
+environment:
+  sdk: ^3.5.4
+dependencies:
+  flutter:
+    sdk: flutter
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
