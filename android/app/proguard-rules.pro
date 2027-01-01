@@ -21,3 +21,7 @@
 -dontwarn org.jetbrains.**
 -dontwarn javax.**
 -dontwarn java.**
+
+# Classes opcionais referenciadas pelo embedding (Play Core,
+# conscrypt, sun.misc etc.) nao podem derrubar o minify.
+-dontwarn **
