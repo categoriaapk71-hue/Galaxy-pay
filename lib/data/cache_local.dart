@@ -40,6 +40,9 @@ class CacheLocal {
 
   final cep = CacheCep();
   String estiloCartao = '';
+  // Preferência de desbloqueio: '', 'biometria', 'senha_aparelho', 'nenhum'.
+  // Só a escolha, nunca biometria nem senha do aparelho.
+  String desbloqueio = '';
 
   File get _arquivo =>
       File('${Directory.systemTemp.path}/galaxy_pay_cache.json');
@@ -53,6 +56,8 @@ class CacheLocal {
       if (ceps is Map<String, dynamic>) cep.carregarJson(ceps);
       final estilo = dados['estiloCartao'];
       if (estilo is String) estiloCartao = estilo;
+      final desb = dados['desbloqueio'];
+      if (desb is String) desbloqueio = desb;
     } catch (_) {
       // Cache corrompido não pode travar o app: começa vazio.
     }
@@ -63,6 +68,7 @@ class CacheLocal {
       await _arquivo.writeAsString(jsonEncode({
         'cep': cep.paraJson(),
         'estiloCartao': estiloCartao,
+        'desbloqueio': desbloqueio,
       }));
     } catch (_) {
       // Sem cache o app continua funcionando online.

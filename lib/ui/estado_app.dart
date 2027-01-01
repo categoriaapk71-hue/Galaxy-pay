@@ -34,7 +34,16 @@ class EstadoApp extends ChangeNotifier {
     conta.endereco = '';
     conta.cpfTeste = '';
     conta.profissao = '';
+    conta.email = '';
+    conta.celular = '';
+    conta.renda = '';
     conta.cartaoBloqueado = false;
+    conta.fisicoPedido = false;
+    conta.fisicoStatus = 'Ainda não pedido';
+    conta.limiteDiario = 2000;
+    conta.virtualCriado = false;
+    conta.virtualAtivo = false;
+    conta.virtualBloqueado = false;
     _abaAtual = 0;
     notifyListeners();
   }

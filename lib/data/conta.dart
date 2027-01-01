@@ -1,22 +1,91 @@
-// Data: modelo da conta de teste (simulada, só na memória do aparelho).
+// Data: modelo da conta do cliente (protótipo simulado, só na memória).
 class Movimento {
-  const Movimento(this.titulo, this.detalhe, this.valor);
-  final String titulo; final String detalhe; final double valor;
+  const Movimento(this.titulo, this.detalhe, this.valor,
+      {this.categoria = 'Conta', this.quando = 'Hoje'});
+  final String titulo;
+  final String detalhe;
+  final double valor;
+  final String categoria;
+  final String quando;
 }
+
 class Conta {
-  String nome = ''; String usuario = ''; String senhaHash = '';
-  String endereco = ''; String cpfTeste = ''; String profissao = '';
-  String estiloCartao = 'Órbita'; bool cartaoBloqueado = false;
+  String nome = '';
+  String usuario = '';
+  String senhaHash = '';
+  String endereco = '';
+  String cpfTeste = '';
+  String profissao = '';
+  String email = '';
+  String celular = '';
+  String renda = '';
+  String estiloCartao = 'Órbita';
+  String desbloqueio = ''; // '', 'biometria', 'senha_aparelho', 'nenhum'
+
+  // Cartão físico (simulado)
+  bool cartaoBloqueado = false;
+  bool fisicoPedido = false;
+  String fisicoStatus = 'Ainda não pedido';
+  double limiteDiario = 2000;
+
+  // Cartão virtual (simulado, números fictícios)
+  bool virtualCriado = false;
+  bool virtualAtivo = false;
+  bool virtualBloqueado = false;
+  String numeroVirtual = '5412 •••• •••• 6180';
+  String numeroVirtualCompleto = '5412 0000 0000 6180';
+  String validadeVirtual = '12/30';
+  String cvvVirtual = '618';
+  String numeroFisico = '5412 •••• •••• 2027';
+  String numeroFisicoCompleto = '5412 0000 0000 2027';
+  String validadeFisico = '12/30';
+  String cvvFisico = '027';
+
   double saldoSimulado = 1000;
   final List<Movimento> movimentos = [
-    const Movimento('Saldo inicial de teste', 'Valor fictício do protótipo', 1000),
+    const Movimento('Saldo inicial', 'Valor fictício do protótipo', 1000),
   ];
+
   bool pixSimulado(double valor) {
     if (valor <= 0 || valor > saldoSimulado) return false;
     saldoSimulado -= valor;
-    movimentos.insert(0, Movimento('Pix simulado enviado', 'Nenhum dinheiro real saiu', -valor));
+    movimentos.insert(
+        0,
+        Movimento('Pix enviado', 'Simulado — nenhum dinheiro real saiu', -valor,
+            categoria: 'Pix'));
+    return true;
+  }
+
+  bool compraVirtualSimulada(double valor, {String loja = 'Loja de teste'}) {
+    if (!virtualCriado || !virtualAtivo || virtualBloqueado) return false;
+    if (valor <= 0 || valor > saldoSimulado || valor > limiteDiario) {
+      return false;
+    }
+    saldoSimulado -= valor;
+    movimentos.insert(
+        0,
+        Movimento('Compra no cartão virtual', '$loja • simulada', -valor,
+            categoria: 'Cartão'));
+    return true;
+  }
+
+  void criarVirtual() {
+    virtualCriado = true;
+    virtualAtivo = false;
+    virtualBloqueado = false;
+  }
+
+  void pedirFisico() {
+    fisicoPedido = true;
+    fisicoStatus = 'A caminho (simulado)';
+  }
+
+  bool aumentarLimite() {
+    if (limiteDiario >= 10000) return false;
+    limiteDiario = (limiteDiario + 1000).clamp(0, 10000).toDouble();
     return true;
   }
 }
+
 final conta = Conta();
 String reais(double v) => 'R\$ ${v.toStringAsFixed(2).replaceAll('.', ',')}';

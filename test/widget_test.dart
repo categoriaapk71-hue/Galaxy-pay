@@ -24,24 +24,32 @@ void main() {
     expect(cpfValido('111.111.111-11'), isFalse);
     expect(cpfValido('123'), isFalse);
   });
-  testWidgets('abre na tela de login com aviso de prototipo', (tester) async {
-    await tester.pumpWidget(const GalaxyPayApp());
-    expect(find.text('Entrar'), findsWidgets);
-    expect(find.textContaining('Protótipo de teste'), findsOneWidget);
-    expect(find.textContaining('Cobrar'), findsNothing);
-  });
-  testWidgets('cadastro abre com hero e etapa 1 de 5', (tester) async {
+  testWidgets('abre como cliente na abertura de conta etapa 1 de 7',
+      (tester) async {
     tester.view.physicalSize = const Size(1080, 3200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const GalaxyPayApp());
-    await tester.tap(find.text('Criar conta de teste'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Teu dinheiro'), findsOneWidget);
-    expect(find.textContaining('Etapa 1 de 5'), findsOneWidget);
+    expect(find.textContaining('Etapa 1 de 7'), findsOneWidget);
     expect(find.text('Gerar CPF de teste'), findsOneWidget);
     expect(find.text('Criar conta grátis'), findsOneWidget);
     expect(find.text('Já tenho conta'), findsOneWidget);
+    expect(find.textContaining('Protótipo simulado'), findsWidgets);
+  });
+  testWidgets('ja tenho conta abre login com CPF e senha', (tester) async {
+    tester.view.physicalSize = const Size(1080, 3200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const GalaxyPayApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Já tenho conta'));
+    await tester.pumpAndSettle();
+    expect(find.text('CPF'), findsOneWidget);
+    expect(find.text('Senha'), findsOneWidget);
+    expect(find.text('Entrar'), findsOneWidget);
+    expect(find.text('Abrir minha conta grátis'), findsOneWidget);
   });
   test('cache de CEP despeja o mais antigo e nunca passa do limite', () {
     final cache = CacheCep(maximo: 2);
@@ -67,12 +75,17 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), 'MARIA.Teste');
     await tester.tap(find.text('Gerar CPF de teste'));
     await tester.pump();
+    await tester.scrollUntilVisible(find.byType(TextFormField).at(3), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.enterText(find.byType(TextFormField).at(3), 'maria@teste.com');
+    await tester.enterText(find.byType(TextFormField).at(4), '21999999999');
+    await tester.pump();
     await tester.scrollUntilVisible(find.text('Continuar'), 200,
         scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continuar'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Etapa 2 de 5'), findsOneWidget);
+    expect(find.textContaining('Etapa 2 de 7'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   test('EnderecoCep fromJson monta resumo e tolera campo faltando', () {
@@ -92,7 +105,20 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: ShellPage()));
     await tester.pumpAndSettle();
-    for (final t in ['Início','Extrato','Cartão','Ajuda','Pix','Cobrar QR','Indicar']) {
+    for (final t in [
+      'Início',
+      'Extrato',
+      'Cartão',
+      'Ajuda',
+      'Pix',
+      'Cobrar QR',
+      'Indicar',
+      'Meus cartões',
+      'Criar cartão virtual',
+      'Pedir cartão físico',
+      'Desbloqueio do aparelho',
+      'Robozinho'
+    ]) {
       expect(find.text(t), findsWidgets, reason: t);
     }
   });
@@ -100,7 +126,22 @@ void main() {
     final antes = conta.saldoSimulado;
     expect(conta.pixSimulado(10), isTrue);
     expect(conta.saldoSimulado, antes - 10);
-    expect(conta.movimentos.first.titulo, 'Pix simulado enviado');
+    expect(conta.movimentos.first.titulo, 'Pix enviado');
     expect(conta.pixSimulado(999999), isFalse);
+  });
+  test('cartao virtual compra simulada e limite', () {
+    conta.criarVirtual();
+    expect(conta.compraVirtualSimulada(10), isFalse); // falta ativar
+    conta.virtualAtivo = true;
+    final antes = conta.saldoSimulado;
+    expect(conta.compraVirtualSimulada(10), isTrue);
+    expect(conta.saldoSimulado, antes - 10);
+    expect(conta.movimentos.first.categoria, 'Cartão');
+    conta.virtualBloqueado = true;
+    expect(conta.compraVirtualSimulada(10), isFalse);
+    conta.virtualBloqueado = false;
+    final limiteAntes = conta.limiteDiario;
+    expect(conta.aumentarLimite(), isTrue);
+    expect(conta.limiteDiario, limiteAntes + 1000);
   });
 }
