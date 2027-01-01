@@ -8,6 +8,8 @@ import br.galaxypay.app.data.TransactionEntity
 import br.galaxypay.app.model.HomeUiState
 import br.galaxypay.app.model.Transaction
 import br.galaxypay.app.model.maskPixKey
+import br.galaxypay.app.network.NetworkResult
+import br.galaxypay.app.network.SduiRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,7 +20,8 @@ import java.util.UUID
 @dagger.hilt.android.lifecycle.HiltViewModel
 class HomeViewModel @javax.inject.Inject constructor(
     private val store: LocalStore,
-    database: GalaxyDatabase
+    database: GalaxyDatabase,
+    private val sduiRepository: SduiRepository
 ) : ViewModel() {
 
     private val dao = database.transactionDao()
@@ -249,6 +252,31 @@ class HomeViewModel @javax.inject.Inject constructor(
                     active.toString()
                 )
             )
+        }
+    }
+
+    /** Pull-to-refresh da home: busca o SDUI e atualiza o banner. */
+    fun refreshSdui() {
+        if (_uiState.value.sduiRefreshing) return
+        _uiState.update { it.copy(sduiRefreshing = true, sduiAlert = null) }
+        viewModelScope.launch {
+            when (val result = sduiRepository.refreshHome()) {
+                is NetworkResult.Success -> _uiState.update {
+                    it.copy(
+                        sduiBannerTitle = result.data.bannerTitle,
+                        sduiBannerText = result.data.bannerText,
+                        sduiRefreshing = false,
+                        sduiAlert = null
+                    )
+                }
+                is NetworkResult.Error -> _uiState.update {
+                    it.copy(
+                        sduiRefreshing = false,
+                        // Conexão insegura vira alerta visível na home.
+                        sduiAlert = result.message
+                    )
+                }
+            }
         }
     }
 }

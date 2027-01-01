@@ -13,6 +13,10 @@ data class HomeUiState(
     val dailyLimitCents: Long = 1_000_000L, // R$ 10.000/dia
     val virtualCardActive: Boolean = false,
     val cardSpentTodayCents: Long = 0L,
-    val transactions: List<Transaction> = emptyList()
+    val transactions: List<Transaction> = emptyList(),
+    val sduiBannerTitle: String = "Teu dinheiro, tua órbita.",
+    val sduiBannerText: String = "Pix, cartão pré-pago e cofrinho num lugar só.",
+    val sduiRefreshing: Boolean = false,
+    val sduiAlert: String? = null
 )
 

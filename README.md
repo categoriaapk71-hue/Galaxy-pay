@@ -90,6 +90,7 @@ gradle :app:assembleDebug
 - `:app` — casca, navegação, Hilt (DI), variants simulacao/producao, R8/AAB
 - `:core-ui` — tema Galaxy (ciano/dourado espacial) e componentes
 - `:core-database` — Room, modelos, estado da home
+- `:core-network` — Retrofit/OkHttp, CertificatePinner preparado (pins vazios, sem hash inventado), SDUI pull-to-refresh, logging só debug sem token
 - `:feature-pix` — Pix, depositar/receber, comprovante texto+PNG
 - `:feature-cards` — cartão pré-pago, compra sem fatura, limite Room
 - `:feature-home` — home, extrato clicável, biometria, ViewModel StateFlow

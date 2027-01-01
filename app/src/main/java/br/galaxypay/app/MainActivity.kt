@@ -193,7 +193,8 @@ private fun GalaxyPayApp(
                         onNavigate = ::navigate,
                         onOpenReceipt = { tx ->
                             navController.navigate("comprovante/${tx.id}")
-                        }
+                        },
+                        onRefreshSdui = viewModel::refreshSdui
                     )
                 }
                 composable("pix_transfer") {

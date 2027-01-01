@@ -78,6 +78,7 @@ android {
 dependencies {
     implementation(project(":core-ui"))
     implementation(project(":core-database"))
+    implementation(project(":core-network"))
     implementation(project(":feature-pix"))
     implementation(project(":feature-cards"))
     implementation(project(":feature-home"))

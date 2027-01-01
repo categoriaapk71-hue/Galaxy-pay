@@ -33,7 +33,11 @@ import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -75,13 +79,22 @@ private val quickActions = listOf(
  * Home em blocos reutilizáveis (coluna rolável):
  * cabeçalho, conta, carrossel, meus cartões e cartão pré-pago.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     state: HomeUiState,
     onToggleVisibility: () -> Unit,
     onNavigate: (String) -> Unit,
-    onOpenReceipt: (br.galaxypay.app.model.Transaction) -> Unit = {}
+    onOpenReceipt: (br.galaxypay.app.model.Transaction) -> Unit = {},
+    onRefreshSdui: () -> Unit = {}
 ) {
+    PullToRefreshBox(
+        isRefreshing = state.sduiRefreshing,
+        onRefresh = onRefreshSdui,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(EspacoProfundo)
+    ) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -102,6 +115,38 @@ fun HomeScreen(
                 isVisible = state.isBalanceVisible,
                 onClick = { onNavigate("extrato") }
             )
+        }
+        item {
+            // Banner SDUI: conteúdo vem do servidor (simulação local
+            // por enquanto), puxa pra baixo pra atualizar.
+            Card(
+                colors = CardDefaults.cardColors(containerColor = EspacoCard),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = state.sduiBannerTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = DouradoGalaxy
+                    )
+                    Text(
+                        text = state.sduiBannerText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextoSecundario
+                    )
+                    state.sduiAlert?.let { alert ->
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = alert,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = DouradoGalaxy,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
         }
         item { ActionCarouselSection(onNavigate = onNavigate) }
         item { MyCardsBanner(onClick = { onNavigate("cartao") }) }
@@ -133,6 +178,7 @@ fun HomeScreen(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
             )
         }
+    }
     }
 }
 

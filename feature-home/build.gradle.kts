@@ -40,6 +40,7 @@ android {
 dependencies {
     implementation(project(":core-ui"))
     implementation(project(":core-database"))
+    implementation(project(":core-network"))
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.4")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")

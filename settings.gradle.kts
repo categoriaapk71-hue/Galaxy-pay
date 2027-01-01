@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "GalaxyPayKotlin"
-include(":app", ":core-ui", ":core-database", ":feature-pix", ":feature-cards", ":feature-home")
+include(":app", ":core-ui", ":core-database", ":core-network", ":feature-pix", ":feature-cards", ":feature-home")
