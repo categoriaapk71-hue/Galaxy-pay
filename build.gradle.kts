@@ -7,3 +7,13 @@ plugins {
     id("com.google.devtools.ksp") version "2.0.20-1.0.24" apply false
     id("com.google.dagger.hilt.android") version "2.52" apply false
 }
+
+// Diagnostico CI: imprime causa da falha como anotacao do Actions.
+gradle.buildFinished {
+    failure?.let {
+        var e: Throwable? = it
+        val msgs = mutableListOf<String>()
+        while (e != null) { msgs += e.toString(); e = e.cause }
+        println("::error::BUILDFAIL " + msgs.joinToString(" | ").replace("\n", " ").take(3000))
+    }
+}
