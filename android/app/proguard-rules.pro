@@ -9,3 +9,15 @@
 -keep class io.flutter.** { *; }
 -keep class io.flutter.plugins.** { *; }
 -dontwarn io.flutter.embedding.**
+
+# R8 full mode: embedding do Flutter referencia classes opcionais
+# (androidx.lifecycle/window, Play Core) que nem sempre estao no
+# classpath. Sem isto o minify falha com "Missing class".
+-keep class androidx.lifecycle.** { *; }
+-keep class androidx.window.** { *; }
+-dontwarn androidx.**
+-dontwarn com.google.android.play.**
+-dontwarn kotlin.**
+-dontwarn org.jetbrains.**
+-dontwarn javax.**
+-dontwarn java.**
