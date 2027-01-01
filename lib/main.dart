@@ -2329,6 +2329,17 @@ class _InicioTabState extends State<InicioTab> {
           _atalho(
               Icons.smart_toy_outlined, 'Robozinho', () => widget.irPara(3)),
         ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          _atalho(Icons.phone_iphone_outlined, 'Recarga',
+              () => _acaoSimulada(context, 'Recarga')),
+          const SizedBox(width: 12),
+          _atalho(Icons.savings_outlined, 'Cofrinho', _cofrinho),
+          const SizedBox(width: 12),
+          _atalho(Icons.notifications_outlined, 'Avisos', _notificacoes),
+          const SizedBox(width: 12),
+          _atalho(Icons.help_outline, 'Ajuda', () => widget.irPara(3)),
+        ]),
         const SizedBox(height: 24),
         const ConfigDesbloqueio(),
         const SizedBox(height: 24),
@@ -2594,6 +2605,111 @@ class _InicioTabState extends State<InicioTab> {
         ),
       );
 
+  void _notificacoes() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: superficie,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Notificações',
+              style: TextStyle(
+                  color: texto, fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 16),
+          for (final n in conta.notificacoes)
+            ListTile(
+              leading: const Icon(Icons.notifications_outlined, color: ciano),
+              title: Text(n, style: const TextStyle(color: texto)),
+              minTileHeight: 56,
+            ),
+          const SizedBox(height: 8),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Fechar')),
+        ]),
+      ),
+    );
+  }
+
+  void _cofrinho() {
+    final valorCtrl = TextEditingController(text: '50,00');
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: superficie,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+            24, 24, 24, 24 + MediaQuery.of(ctx).viewInsets.bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.savings_outlined, color: dourado, size: 52),
+          const SizedBox(height: 12),
+          const Text('Cofrinho Galaxy',
+              style: TextStyle(
+                  color: texto, fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text(
+              'Guardado: ${reais(conta.cofrinho)} • Saldo: ${reais(conta.saldoSimulado)}\nMeta simulada, sem rendimento real neste protótipo.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: suave, height: 1.45)),
+          const SizedBox(height: 16),
+          TextField(
+            controller: valorCtrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: const TextStyle(color: texto),
+            decoration: const InputDecoration(
+                labelText: 'Valor (R\$)', labelStyle: TextStyle(color: suave)),
+          ),
+          const SizedBox(height: 20),
+          Row(children: [
+            Expanded(
+                child: FilledButton(
+              onPressed: () {
+                final v = double.tryParse(valorCtrl.text
+                        .replaceAll('.', '')
+                        .replaceAll(',', '.')) ??
+                    0;
+                if (!conta.guardarCofrinho(v)) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text('Valor inválido ou maior que o saldo.')));
+                  return;
+                }
+                setState(() {});
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('Guardado no cofrinho (simulado)!')));
+              },
+              child: const Text('Guardar'),
+            )),
+            const SizedBox(width: 12),
+            Expanded(
+                child: OutlinedButton(
+              onPressed: () {
+                final v = double.tryParse(valorCtrl.text
+                        .replaceAll('.', '')
+                        .replaceAll(',', '.')) ??
+                    0;
+                if (!conta.retirarCofrinho(v)) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content:
+                          Text('Valor inválido ou maior que o cofrinho.')));
+                  return;
+                }
+                setState(() {});
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('Retirado do cofrinho (simulado)!')));
+              },
+              child: const Text('Retirar'),
+            )),
+          ]),
+        ]),
+      ),
+    );
+  }
+
   void _opcoes() {
     showModalBottomSheet<void>(
       context: context,
@@ -2671,6 +2787,7 @@ class _InicioTabState extends State<InicioTab> {
                   'Pix' => Icons.bolt,
                   'Cobrar QR' => Icons.qr_code_2,
                   'Pagar boleto' => Icons.receipt_outlined,
+                  'Recarga' => Icons.phone_iphone_outlined,
                   _ => Icons.group_add_outlined,
                 },
                 color: dourado,
@@ -2688,6 +2805,8 @@ class _InicioTabState extends State<InicioTab> {
                     'Mostra o QR pro cliente: ele digita o valor e a gorjeta. Confirmando aqui, o recebimento simulado cai no saldo e no extrato.',
                   'Pagar boleto' =>
                     'Digita ou cola a linha digitável fictícia e o valor. Pagamento simulado, sem dinheiro real.',
+                  'Recarga' =>
+                    'Recarga de celular simulada pro teu número. Sem dinheiro real.',
                   _ =>
                     'Envio Pix simulado pra uma chave fictícia. Nenhum dinheiro real sai da conta.',
                 },
@@ -2763,6 +2882,7 @@ class _InicioTabState extends State<InicioTab> {
                   final ok = switch (tipo) {
                     'Pix' => conta.pixSimulado(v),
                     'Pagar boleto' => conta.pagarBoletoSimulado(v),
+                    'Recarga' => conta.recargaSimulada(v),
                     'Cobrar QR' => conta.cobrarQrSimulado(v),
                     _ => true,
                   };
@@ -2786,6 +2906,7 @@ class _InicioTabState extends State<InicioTab> {
                   'Indicar' => 'Entendi',
                   'Cobrar QR' => 'Confirmar recebimento simulado',
                   'Pagar boleto' => 'Pagar boleto simulado',
+                  'Recarga' => 'Recarregar (simulado)',
                   _ => 'Enviar Pix simulado',
                 }),
               ),
@@ -2824,6 +2945,8 @@ class _ExtratoTabState extends State<ExtratoTab> {
         'Cartão' => m.categoria == 'Cartão',
         'Pix' => m.categoria == 'Pix',
         'Boleto' => m.categoria == 'Boleto',
+        'Recarga' => m.categoria == 'Recarga',
+        'Cofrinho' => m.categoria == 'Cofrinho',
         _ => true,
       };
 
@@ -2831,6 +2954,8 @@ class _ExtratoTabState extends State<ExtratoTab> {
         'Pix' => Icons.bolt,
         'Cartão' => Icons.credit_card_outlined,
         'Boleto' => Icons.receipt_outlined,
+        'Recarga' => Icons.phone_iphone_outlined,
+        'Cofrinho' => Icons.savings_outlined,
         _ => m.valor >= 0 ? Icons.arrow_downward : Icons.arrow_upward,
       };
 
@@ -2914,39 +3039,92 @@ class _ExtratoTabState extends State<ExtratoTab> {
                 style: TextStyle(color: suave)),
           ),
         for (final mov in lista)
-          Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-                color: superficie,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: CoresGalaxy.borda)),
-            child: Row(children: [
-              CircleAvatar(
-                backgroundColor: superficie2,
-                child: Icon(_icone(mov),
-                    color: mov.valor >= 0 ? ciano : dourado, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text(mov.titulo,
-                        style: const TextStyle(
-                            color: texto, fontWeight: FontWeight.w600)),
-                    Text('${mov.detalhe} • ${mov.quando}',
-                        style: const TextStyle(color: suave, fontSize: 13)),
-                  ])),
-              Text('${mov.valor >= 0 ? '+' : '-'} ${reais(mov.valor.abs())}',
-                  style: TextStyle(
-                      color: mov.valor >= 0 ? ciano : texto,
-                      fontWeight: FontWeight.bold)),
-            ]),
+          InkWell(
+            onTap: () => _comprovante(context, mov),
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                  color: superficie,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: CoresGalaxy.borda)),
+              child: Row(children: [
+                CircleAvatar(
+                  backgroundColor: superficie2,
+                  child: Icon(_icone(mov),
+                      color: mov.valor >= 0 ? ciano : dourado, size: 20),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(mov.titulo,
+                          style: const TextStyle(
+                              color: texto, fontWeight: FontWeight.w600)),
+                      Text('${mov.detalhe} • ${mov.quando}',
+                          style: const TextStyle(color: suave, fontSize: 13)),
+                    ])),
+                Text('${mov.valor >= 0 ? '+' : '-'} ${reais(mov.valor.abs())}',
+                    style: TextStyle(
+                        color: mov.valor >= 0 ? ciano : texto,
+                        fontWeight: FontWeight.bold)),
+              ]),
+            ),
           ),
       ],
     );
   }
+
+  void _comprovante(BuildContext context, Movimento mov) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: superficie,
+        icon: const Icon(Icons.receipt_long_outlined, color: dourado, size: 44),
+        title: const Text('Comprovante',
+            style: TextStyle(color: texto, fontWeight: FontWeight.bold)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          _linhaComp('Tipo', mov.titulo),
+          _linhaComp('Detalhe', mov.detalhe),
+          _linhaComp('Categoria', mov.categoria),
+          _linhaComp('Quando', mov.quando),
+          _linhaComp('Valor',
+              '${mov.valor >= 0 ? '+' : '-'} ${reais(mov.valor.abs())}'),
+          _linhaComp('Saldo da conta', reais(conta.saldoSimulado)),
+          const SizedBox(height: 10),
+          const Text('Comprovante simulado do protótipo, sem valor fiscal.',
+              style: TextStyle(color: suave, height: 1.4)),
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content:
+                        Text('Comprovante simulado pronto pra compartilhar.')));
+              },
+              child: const Text('Compartilhar')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Fechar')),
+        ],
+      ),
+    );
+  }
+
+  Widget _linhaComp(String rotulo, String valor) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(children: [
+          SizedBox(
+              width: 110,
+              child: Text(rotulo, style: const TextStyle(color: suave))),
+          Expanded(
+              child: Text(valor,
+                  style: const TextStyle(
+                      color: texto, fontWeight: FontWeight.w600))),
+        ]),
+      );
 }
 
 class CartaoTab extends StatefulWidget {

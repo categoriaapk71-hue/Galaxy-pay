@@ -42,6 +42,11 @@ class Conta {
   String cvvFisico = '027';
 
   double saldoSimulado = 1000;
+  double cofrinho = 0;
+  final List<String> notificacoes = [
+    'Bem-vindo ao Galaxy Pay! Tua conta simulada tá pronta 🚀',
+    'Cria teu cartão virtual pra comprar online (simulado).',
+  ];
   final List<Movimento> movimentos = [
     const Movimento('Saldo inicial', 'Valor fictício do protótipo', 1000),
   ];
@@ -73,6 +78,39 @@ class Conta {
         0,
         Movimento('Recebimento QR com gorjeta', 'Simulado', valor,
             categoria: 'Pix'));
+    return true;
+  }
+
+  bool recargaSimulada(double valor) {
+    if (valor <= 0 || valor > saldoSimulado) return false;
+    saldoSimulado -= valor;
+    movimentos.insert(
+        0,
+        Movimento('Recarga de celular', 'Simulada', -valor,
+            categoria: 'Recarga'));
+    notificacoes.insert(0, 'Recarga simulada de ${reais(valor)} confirmada.');
+    return true;
+  }
+
+  bool guardarCofrinho(double valor) {
+    if (valor <= 0 || valor > saldoSimulado) return false;
+    saldoSimulado -= valor;
+    cofrinho += valor;
+    movimentos.insert(
+        0,
+        Movimento('Guardado no cofrinho', 'Simulado', -valor,
+            categoria: 'Cofrinho'));
+    return true;
+  }
+
+  bool retirarCofrinho(double valor) {
+    if (valor <= 0 || valor > cofrinho) return false;
+    cofrinho -= valor;
+    saldoSimulado += valor;
+    movimentos.insert(
+        0,
+        Movimento('Retirado do cofrinho', 'Simulado', valor,
+            categoria: 'Cofrinho'));
     return true;
   }
 
