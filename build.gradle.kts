@@ -8,3 +8,13 @@ plugins {
     id("com.google.dagger.hilt.android") version "2.52" apply false
 }
 
+
+// Diagnostico CI temporario.
+gradle.buildFinished {
+    failure?.let {
+        var e: Throwable? = it
+        val msgs = mutableListOf<String>()
+        while (e != null) { msgs += e.toString(); e = e.cause }
+        println("::error::BUILDFAIL " + msgs.joinToString(" | ").replace("\n", " ").take(3000))
+    }
+}
