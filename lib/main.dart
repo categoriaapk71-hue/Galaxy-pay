@@ -9,6 +9,7 @@ import 'data/cache_local.dart';
 import 'data/conta.dart';
 import 'ui/animacao.dart';
 import 'ui/estado_app.dart';
+import 'ui/pix_modalidades.dart';
 import 'ui/privacidade_seguranca.dart';
 import 'ui/tema.dart';
 import 'ui/seguranca_digital.dart';
@@ -2660,6 +2661,8 @@ class _InicioTabState extends State<InicioTab> {
           () => _acaoSimulada(context, 'Pix')),
       (Icons.contactless_outlined, 'Pix aproximação',
           () => abrirPixAproximacao(context)),
+      (Icons.alt_route_outlined, 'Modalidades Pix',
+          () => abrirPixModalidades(context)),
       (Icons.receipt_outlined, 'Pagamentos',
           () => _acaoSimulada(context, 'Pagar boleto')),
       (Icons.shopping_bag_outlined, 'Compras', () => widget.irPara(2)),
@@ -3805,6 +3808,10 @@ class AjudaTab extends StatelessWidget {
       'É pagar encostando o celular na maquininha, sem ler QR: precisa de NFC ligado, internet e maquininha habilitada, e toda transação pede senha ou biometria. Nem todo celular tem NFC — confere em Configurações > Conexões. Aqui no Galaxy Pay é simulação, em Início > Tudo num lugar só > Pix aproximação.'
     ),
     (
+      'Quais são as modalidades do Pix?',
+      'Tradicional pra pagar na hora, aproximação na maquininha, agendado pra data certa, automático pra conta recorrente com teto, e crédito em preparação com parceiro autorizado, sem promessa. Vê em Início > Tudo num lugar só > Modalidades Pix, tudo simulado.'
+    ),
+    (
       'Login e desbloqueio são seguros?',
       'Login é CPF + tua senha. Se quiser, liga biometria ou senha do telefone em Início > Desbloqueio do aparelho. Nunca pedimos senha ou código fora do app.'
     ),
@@ -4054,6 +4061,7 @@ class _BotAssistenteState extends State<BotAssistente> {
     var resolve = true;
     final respostaDigital = SegurancaDigital.respostaBot(lower);
     final respostaDinheiro = SeuDinheiro.respostaBot(lower);
+    final respostaModalidades = PixModalidades.respostaBot(lower);
     if (temSegredo) {
       resposta =
           'Para aí ✋ Nunca manda senha, código, CPF ou número de cartão pra ninguém, nem pra mim — isso é golpe. Apaguei da conversa e não guardei nada. Me conta só o problema, sem os números.';
@@ -4067,6 +4075,8 @@ class _BotAssistenteState extends State<BotAssistente> {
       resposta = ConteudoGalaxy.pixAproximacao +
           ' Testa em Início > Tudo num lugar só > Pix aproximação, '
           'com limite do teu jeito ligado à Órbita Segura.';
+    } else if (respostaModalidades != null) {
+      resposta = respostaModalidades;
     } else if (respostaDigital != null) {
       resposta = respostaDigital;
     } else if (respostaDinheiro != null) {
@@ -4246,6 +4256,7 @@ class _BotAssistenteState extends State<BotAssistente> {
               'Como monto minha reserva de emergência?',
               'Como gastar menos?',
               'Pix por aproximação, como funciona?',
+              'Pix agendado e automático, como funciona?',
               'Quero falar com uma pessoa'
             ])
               Padding(

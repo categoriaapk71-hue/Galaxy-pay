@@ -54,6 +54,11 @@ class CacheLocal {
   // Limite por transação do Pix por aproximação (simulado).
   double limitePixAproximacao = 500;
 
+  // Pix agendado/automático SIMULADOS, só neste aparelho, dados
+  // fictícios no formato 'valor|quando|recorrencia|destino'.
+  List<String> pixAgendados = [];
+  List<String> pixAutomaticos = [];
+
   /// True quando a regra de limite menor deve valer na simulação.
   bool get foraDoWifiConfiavel => orbitaSeguraAtiva && !agoraNoWifiConfiavel;
 
@@ -110,6 +115,16 @@ class CacheLocal {
         limitePixAproximacao =
             (dados['limitePixAproximacao'] as num).toDouble();
       }
+      if (dados['pixAgendados'] is List) {
+        pixAgendados = (dados['pixAgendados'] as List)
+            .whereType<String>()
+            .toList();
+      }
+      if (dados['pixAutomaticos'] is List) {
+        pixAutomaticos = (dados['pixAutomaticos'] as List)
+            .whereType<String>()
+            .toList();
+      }
       final notif = dados['notificacoes'];
       if (notif is Map<String, dynamic>) {
         notif.forEach((k, v) {
@@ -135,6 +150,8 @@ class CacheLocal {
         'limitePixForaDeCasa': limitePixForaDeCasa,
         'tetoBoletoForaDeCasa': tetoBoletoForaDeCasa,
         'limitePixAproximacao': limitePixAproximacao,
+        'pixAgendados': pixAgendados,
+        'pixAutomaticos': pixAutomaticos,
         'notificacoes': _notificacoes,
       }));
     } catch (_) {

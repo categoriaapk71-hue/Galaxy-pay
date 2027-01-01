@@ -5,6 +5,7 @@ import 'package:galaxy_pay/data/cache_local.dart';
 import 'package:galaxy_pay/data/conta.dart';
 import 'package:galaxy_pay/data/contrato_api.dart';
 import 'package:galaxy_pay/main.dart';
+import 'package:galaxy_pay/ui/pix_modalidades.dart';
 import 'package:galaxy_pay/ui/privacidade_seguranca.dart';
 import 'package:galaxy_pay/ui/seguranca_digital.dart';
 import 'package:galaxy_pay/ui/seu_dinheiro.dart';
@@ -447,6 +448,40 @@ void main() {
     await tester.tap(find.text('Autenticar e pagar (simulado)'));
     await tester.pumpAndSettle();
     expect(find.textContaining('simulado'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('modalidades pix honestas, credito so em preparacao', () {
+    expect(PixModalidades.modalidades.length, 5);
+    final tudo = PixModalidades.modalidades
+        .map((m) => '${m.$1} ${m.$2} ${m.$3}')
+        .join(' ');
+    for (final t in ['tradicional', 'aproximação', 'agendado',
+        'automático', 'crédito']) {
+      expect(tudo, contains(t), reason: t);
+    }
+    expect(tudo, contains('em preparação com parceiro autorizado'));
+    expect(tudo, contains('sem promessa de limite'));
+    expect(PixModalidades.respostaBot('pix agendado'), isNotNull);
+    expect(PixModalidades.respostaBot('pix automático'), isNotNull);
+    expect(PixModalidades.respostaBot('modalidades do pix'), isNotNull);
+  });
+  testWidgets('pagina modalidades agenda e autoriza simulado',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+        const MaterialApp(home: PaginaPixModalidades()));
+    await tester.pumpAndSettle();
+    expect(find.text('Quando usar cada Pix'), findsOneWidget);
+    await tester.scrollUntilVisible(
+        find.text('Agendar Pix (simulado)'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Agendar Pix (simulado)'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('lembrete de saldo'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 }
