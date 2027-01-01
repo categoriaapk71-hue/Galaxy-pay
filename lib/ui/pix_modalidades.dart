@@ -15,14 +15,14 @@ abstract final class PixModalidades {
       'Pix tradicional (chave ou QR)',
       'Pra pagar pessoa ou loja na hora, a qualquer hora do dia, '
           'precisando ter saldo. É o Pix do dia a dia.',
-      'Neste protótipo, sem cobrança. Na conta real, condições do '
+      'Sem cobrança nesta versão. Com parceiro autorizado, condições do '
           'parceiro autorizado, escritas antes de tu usar.',
     ),
     (
       'Pix por aproximação (NFC)',
       'Pra loja física: encosta o celular na maquininha habilitada, '
           'sem ler QR, autenticando toda transação.',
-      'Simulado aqui. Depende de celular com NFC, internet, '
+      'Depende de celular com NFC, internet, '
           'maquininha habilitada e parceiro autorizado.',
     ),
     (
@@ -30,7 +30,7 @@ abstract final class PixModalidades {
       'Pra conta com data certa: aluguel, parcela combinada, mesada. '
           'Programa uma vez ou repete semanal, a cada 15 dias ou '
           'mensal, e cancela antes se precisar.',
-      'Simulado e só neste aparelho. Na conta real, lembra de ter '
+      'Fica só neste aparelho nesta versão. Com parceiro autorizado, lembra de ter '
           'saldo no dia — a gente te avisa antes.',
     ),
     (
@@ -38,7 +38,7 @@ abstract final class PixModalidades {
       'Pra conta de consumo e assinatura: tu autoriza a empresa uma '
           'vez, com teto por cobrança, e ela cobra sozinha todo mês. '
           'Cancela quando quiser e foge do boleto falso.',
-      'Simulado com empresa fictícia. Na conta real, só empresa '
+      'Com empresa de exemplo nesta versão. Com parceiro autorizado, só empresa '
           'autorizada e com teu teto respeitado.',
     ),
     (
@@ -53,27 +53,27 @@ abstract final class PixModalidades {
   ];
 
   static const empresasFicticias = [
-    'Luz Exemplo (fictícia)',
-    'Internet Exemplo (fictícia)',
-    'Assinatura Exemplo (fictícia)',
+    'Luz Exemplo',
+    'Internet Exemplo',
+    'Assinatura Exemplo',
   ];
 
   static String? respostaBot(String lower) {
     const fim = ' Vê tudo em Início > Tudo num lugar só > Modalidades '
-        'Pix. Hoje é simulação, sem dinheiro real.';
+        'Pix.';
     if (lower.contains('agendado') ||
         lower.contains('programado') ||
         lower.contains('agendar pix')) {
       return 'Pix agendado é pra data certa: programa uma vez ou '
           'repete semanal, 15 dias ou mensal, com lembrete de saldo e '
-          'cancelamento antes do dia. Aqui tu cria e cancela na '
-          'simulação.$fim';
+          'cancelamento antes do dia. Aqui tu cria e cancela o '
+          'agendamento.$fim';
     }
     if (lower.contains('automático') || lower.contains('automatico')) {
       return 'Pix automático é pra conta de consumo e assinatura: tu '
           'autoriza a empresa com teto por cobrança e cancela quando '
           'quiser. Ajuda a fugir de boleto falso. Aqui a empresa é '
-          'fictícia.$fim';
+          'de exemplo.$fim';
     }
     if (lower.contains('modalidade') ||
         lower.contains('tipos de pix') ||
@@ -120,12 +120,9 @@ class _PaginaPixModalidadesState extends State<PaginaPixModalidades> {
           backgroundColor: CoresGalaxy.superficie,
           side: const BorderSide(color: CoresGalaxy.borda),
           labelStyle: TextStyle(
-              color: atual == o
-                  ? CoresGalaxy.fundoEscuro
-                  : CoresGalaxy.texto,
+              color: atual == o ? CoresGalaxy.fundoEscuro : CoresGalaxy.texto,
               fontWeight: FontWeight.w600),
-          padding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           onSelected: (_) => setState(() => aoEscolher(o)),
         ),
     ]);
@@ -165,11 +162,8 @@ class _PaginaPixModalidadesState extends State<PaginaPixModalidades> {
                       fontWeight: FontWeight.bold,
                       color: CoresGalaxy.texto)),
               const SizedBox(height: 8),
-              const Text(
-                  'Cinco jeitos de Pix, cada um pro seu momento. Tudo '
-                  'simulado neste protótipo, sem dinheiro real.',
-                  style:
-                      TextStyle(color: CoresGalaxy.suave, height: 1.45)),
+              const Text('Cinco jeitos de Pix, cada um pro seu momento.',
+                  style: TextStyle(color: CoresGalaxy.suave, height: 1.45)),
               const SizedBox(height: 20),
               for (final (nome, quandoUsar, custo)
                   in PixModalidades.modalidades)
@@ -203,17 +197,16 @@ class _PaginaPixModalidadesState extends State<PaginaPixModalidades> {
                 ),
               const SizedBox(height: 12),
               _cartao([
-                const Text('Pix agendado (simulado)',
+                const Text('Pix agendado',
                     style: TextStyle(
                         color: CoresGalaxy.texto,
                         fontWeight: FontWeight.bold,
                         fontSize: 17)),
                 const SizedBox(height: 6),
                 const Text(
-                    'Cria um agendamento fictício, só neste aparelho. '
+                    'Cria um agendamento, só neste aparelho. '
                     'A gente te lembraria de deixar saldo no dia.',
-                    style: TextStyle(
-                        color: CoresGalaxy.suave, height: 1.45)),
+                    style: TextStyle(color: CoresGalaxy.suave, height: 1.45)),
                 const SizedBox(height: 16),
                 _rotulo('Valor'),
                 const SizedBox(height: 10),
@@ -235,18 +228,17 @@ class _PaginaPixModalidadesState extends State<PaginaPixModalidades> {
                   child: FilledButton.icon(
                     onPressed: () async {
                       setState(() => cache.pixAgendados.add(
-                          '$valorAgendado|$quando|$recorrencia|Destino fictício'));
+                          '$valorAgendado|$quando|$recorrencia|Destino de exemplo'));
                       await cache.salvar();
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text(
-                                    'Pix agendado simulado criado! '
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(const SnackBar(
+                                content: Text('Pix agendado criado! '
                                     'Lembrete de saldo ligado.')));
                       }
                     },
                     icon: const Icon(Icons.schedule_outlined),
-                    label: const Text('Agendar Pix (simulado)'),
+                    label: const Text('Agendar Pix'),
                   ),
                 ),
                 for (var i = 0; i < cache.pixAgendados.length; i++)
@@ -257,13 +249,11 @@ class _PaginaPixModalidadesState extends State<PaginaPixModalidades> {
                     title: Text(
                         '${reais(double.tryParse(cache.pixAgendados[i].split('|').first) ?? 0)} • ${cache.pixAgendados[i].split('|')[1]} • ${cache.pixAgendados[i].split('|')[2]}',
                         style: const TextStyle(color: CoresGalaxy.texto)),
-                    subtitle: const Text(
-                        'Destino fictício • lembrete de saldo ligado',
+                    subtitle: const Text('Lembrete de saldo ligado',
                         style: TextStyle(color: CoresGalaxy.suave)),
                     trailing: IconButton(
                       tooltip: 'Cancelar agendamento',
-                      icon: const Icon(Icons.close,
-                          color: CoresGalaxy.erro),
+                      icon: const Icon(Icons.close, color: CoresGalaxy.erro),
                       onPressed: () async {
                         setState(() => cache.pixAgendados.removeAt(i));
                         await cache.salvar();
@@ -273,23 +263,22 @@ class _PaginaPixModalidadesState extends State<PaginaPixModalidades> {
               ]),
               const SizedBox(height: 16),
               _cartao([
-                const Text('Pix automático (simulado)',
+                const Text('Pix automático',
                     style: TextStyle(
                         color: CoresGalaxy.texto,
                         fontWeight: FontWeight.bold,
                         fontSize: 17)),
                 const SizedBox(height: 6),
                 const Text(
-                    'Autoriza uma empresa fictícia com teto por '
+                    'Autoriza uma empresa de exemplo com teto por '
                     'cobrança. Cancela quando quiser — autorização de '
                     'verdade só com empresa autorizada e parceiro.',
-                    style: TextStyle(
-                        color: CoresGalaxy.suave, height: 1.45)),
+                    style: TextStyle(color: CoresGalaxy.suave, height: 1.45)),
                 const SizedBox(height: 16),
-                _rotulo('Empresa fictícia'),
+                _rotulo('Empresa'),
                 const SizedBox(height: 10),
-                _chips(PixModalidades.empresasFicticias, empresa,
-                    (v) => v, (v) => empresa = v),
+                _chips(PixModalidades.empresasFicticias, empresa, (v) => v,
+                    (v) => empresa = v),
                 const SizedBox(height: 16),
                 _rotulo('Teto por cobrança'),
                 const SizedBox(height: 10),
@@ -306,12 +295,11 @@ class _PaginaPixModalidadesState extends State<PaginaPixModalidades> {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                                content: Text(
-                                    'Pix automático simulado autorizado!')));
+                                content: Text('Pix automático autorizado!')));
                       }
                     },
                     icon: const Icon(Icons.autorenew_outlined),
-                    label: const Text('Autorizar Pix automático (simulado)'),
+                    label: const Text('Autorizar Pix automático'),
                   ),
                 ),
                 for (var i = 0; i < cache.pixAutomaticos.length; i++)
@@ -326,8 +314,7 @@ class _PaginaPixModalidadesState extends State<PaginaPixModalidades> {
                         style: const TextStyle(color: CoresGalaxy.suave)),
                     trailing: IconButton(
                       tooltip: 'Cancelar autorização',
-                      icon: const Icon(Icons.close,
-                          color: CoresGalaxy.erro),
+                      icon: const Icon(Icons.close, color: CoresGalaxy.erro),
                       onPressed: () async {
                         setState(() => cache.pixAutomaticos.removeAt(i));
                         await cache.salvar();
@@ -338,8 +325,7 @@ class _PaginaPixModalidadesState extends State<PaginaPixModalidades> {
               const SizedBox(height: 20),
               const Text('Teu dinheiro, tua órbita. 🚀',
                   style: TextStyle(
-                      color: CoresGalaxy.dourado,
-                      fontWeight: FontWeight.bold)),
+                      color: CoresGalaxy.dourado, fontWeight: FontWeight.bold)),
             ],
           ),
         ),

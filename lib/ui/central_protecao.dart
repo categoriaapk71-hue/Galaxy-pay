@@ -95,14 +95,14 @@ abstract final class CentralProtecao {
           'operadora e faz boletim. Botão de emergência em Roubaram '
           'meu celular.$fim';
     }
-    if (lower.contains('denunciar') || lower.contains('denúncia') ||
+    if (lower.contains('denunciar') ||
+        lower.contains('denúncia') ||
         lower.contains('denuncia')) {
       return 'Denunciar golpe aqui é simulado e gera protocolo local, '
           'sem pedir senha, CPF ou cartão. Conta só o tipo de golpe e '
           'o que aconteceu, sem dado sensível.$fim';
     }
-    if (lower.contains('compra negada') ||
-        lower.contains('compra recusada')) {
+    if (lower.contains('compra negada') || lower.contains('compra recusada')) {
       return 'Compra negada pode ser limite, cartão bloqueado, saldo '
           'ou suspeita de fraude. Confere aba Cartão e extrato; não '
           'reconhece, bloqueia e chama a gente.$fim';
@@ -170,8 +170,7 @@ Widget _item(BuildContext context, IconData icone, String titulo,
                 color: CoresGalaxy.texto, fontWeight: FontWeight.w600)),
         subtitle: Text(subtitulo,
             style: const TextStyle(color: CoresGalaxy.suave, height: 1.4)),
-        trailing:
-            const Icon(Icons.chevron_right, color: CoresGalaxy.suave),
+        trailing: const Icon(Icons.chevron_right, color: CoresGalaxy.suave),
         minTileHeight: 64,
         onTap: onTap,
       ),
@@ -184,8 +183,7 @@ class PaginaCentralProtecao extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       _scaffold('Central de Proteção Galaxy', [
-        const Icon(Icons.shield_outlined,
-            color: CoresGalaxy.dourado, size: 52),
+        const Icon(Icons.shield_outlined, color: CoresGalaxy.dourado, size: 52),
         const SizedBox(height: 12),
         _titulo('Central de Proteção Galaxy'),
         const SizedBox(height: 8),
@@ -195,36 +193,58 @@ class PaginaCentralProtecao extends StatelessWidget {
             style: TextStyle(color: CoresGalaxy.suave, height: 1.45)),
         const SizedBox(height: 20),
         _item(context, Icons.phone_iphone_outlined, 'Cartão virtual',
-            'Criar, ativar e bloquear na hora pra compra online.',
-            () {
+            'Criar, ativar e bloquear na hora pra compra online.', () {
           if (aoIrCartao != null) {
             Navigator.pop(context);
             aoIrCartao!();
           }
         }),
-        _item(context, Icons.warning_amber_outlined, 'Alerta de golpe',
+        _item(
+            context,
+            Icons.warning_amber_outlined,
+            'Alerta de golpe',
             'Guia de golpes: falsa central, phishing, maquininha e mais.',
             () => abrirSegurancaDigital(context)),
-        _item(context, Icons.radar_outlined, 'Limites e Órbita Segura',
+        _item(
+            context,
+            Icons.radar_outlined,
+            'Limites e Órbita Segura',
             'Limite menor fora do Wi-Fi de confiança, dia e noite.',
             () => abrirOrbitaSegura(context)),
-        _item(context, Icons.verified_user_outlined, 'Lista de confiança',
+        _item(
+            context,
+            Icons.verified_user_outlined,
+            'Lista de confiança',
             'Destino conhecido pra Pix; estranho pede confirmação extra.',
             () => abrirAjudaSeguranca(context)),
-        _item(context, Icons.key_outlined, 'Senhas e acessos',
+        _item(
+            context,
+            Icons.key_outlined,
+            'Senhas e acessos',
             'Biometria, senha do aparelho e sair de sessão estranha.',
             () => abrirAjudaSeguranca(context)),
-        _item(context, Icons.phonelink_erase_outlined,
+        _item(
+            context,
+            Icons.phonelink_erase_outlined,
             'Roubaram meu celular',
             'Bloquear tudo, apagar à distância e boletim.',
             () => abrirRoubaramCelular(context)),
-        _item(context, Icons.report_outlined, 'Denunciar golpe',
+        _item(
+            context,
+            Icons.report_outlined,
+            'Denunciar golpe',
             'Registra com protocolo local, sem dado sensível.',
             () => abrirDenunciarGolpe(context)),
-        _item(context, Icons.help_outline, 'Ajuda e Segurança',
+        _item(
+            context,
+            Icons.help_outline,
+            'Ajuda e Segurança',
             'Compra negada, permissões, abordagem e compromisso antifraude.',
             () => abrirAjudaSeguranca(context)),
-        _item(context, Icons.info_outline, 'Sobre a Galaxy Pay',
+        _item(
+            context,
+            Icons.info_outline,
+            'Sobre a Galaxy Pay',
             'Missão, quem somos e fase atual.',
             () => abrirSobreGalaxy(context)),
         const SizedBox(height: 8),
@@ -240,8 +260,7 @@ class PaginaCentralProtecao extends StatelessWidget {
       ]);
 }
 
-void abrirCentralProtecao(BuildContext context,
-    {VoidCallback? aoIrCartao}) {
+void abrirCentralProtecao(BuildContext context, {VoidCallback? aoIrCartao}) {
   Navigator.of(context).push(MaterialPageRoute<void>(
     builder: (_) => PaginaCentralProtecao(aoIrCartao: aoIrCartao),
   ));
@@ -251,8 +270,7 @@ class PaginaRoubaramCelular extends StatelessWidget {
   const PaginaRoubaramCelular({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      _scaffold('Roubaram meu celular', [
+  Widget build(BuildContext context) => _scaffold('Roubaram meu celular', [
         const Icon(Icons.phonelink_erase_outlined,
             color: CoresGalaxy.dourado, size: 52),
         const SizedBox(height: 12),
@@ -270,25 +288,33 @@ class PaginaRoubaramCelular extends StatelessWidget {
               conta.cartaoBloqueado = true;
               conta.virtualBloqueado = true;
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                  content: Text(
-                      'Sessões encerradas e cartões bloqueados neste '
-                      'protótipo (simulado).')));
+                  content: Text('Sessões encerradas e cartões bloqueados neste '
+                      'protótipo.')));
             },
             icon: const Icon(Icons.lock_outline),
-            label: const Text('Sair de tudo e bloquear (simulado)'),
+            label: const Text('Sair de tudo e bloquear'),
           ),
         ),
         const SizedBox(height: 16),
-        _item(context, Icons.list_alt_outlined, 'Guia passo a passo',
+        _item(
+            context,
+            Icons.list_alt_outlined,
+            'Guia passo a passo',
             'Apagar à distância, bloquear conta, trocar senhas.',
             () => abrirCelularRoubado(context, aoBloquearCartoes: () {
                   conta.cartaoBloqueado = true;
                   conta.virtualBloqueado = true;
                 })),
-        _item(context, Icons.description_outlined, 'Boletim de ocorrência',
+        _item(
+            context,
+            Icons.description_outlined,
+            'Boletim de ocorrência',
             'Registra na delegacia ou pela internet, com o IMEI se tiver.',
             () => abrirCelularRoubado(context)),
-        _item(context, Icons.mail_outline, 'Canal oficial',
+        _item(
+            context,
+            Icons.mail_outline,
+            'Canal oficial',
             '${CentralProtecao.contato} ou robozinho na Ajuda, com '
                 'protocolo e pessoa real.',
             () => abrirDenunciarGolpe(context)),
@@ -321,14 +347,12 @@ class _PaginaDenunciarGolpeState extends State<PaginaDenunciarGolpe> {
   void _enviar() {
     // Guardrail: segredo nunca entra no registro.
     final texto = descricao.text;
-    final temSegredo =
-        RegExp(r'\d{3}\.\d{3}\.\d{3}-\d{2}').hasMatch(texto) ||
-            RegExp(r'\d{4}[\s.-]?\d{4}').hasMatch(texto) ||
-            texto.toLowerCase().contains('senha');
+    final temSegredo = RegExp(r'\d{3}\.\d{3}\.\d{3}-\d{2}').hasMatch(texto) ||
+        RegExp(r'\d{4}[\s.-]?\d{4}').hasMatch(texto) ||
+        texto.toLowerCase().contains('senha');
     if (temSegredo) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text(
-              'Apaga senha, CPF ou número de cartão da descrição: '
+          content: Text('Apaga senha, CPF ou número de cartão da descrição: '
               'a gente nunca pede isso.')));
       return;
     }
@@ -337,8 +361,7 @@ class _PaginaDenunciarGolpeState extends State<PaginaDenunciarGolpe> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      _scaffold('Denunciar golpe', [
+  Widget build(BuildContext context) => _scaffold('Denunciar golpe', [
         _titulo('Denunciar golpe'),
         const SizedBox(height: 8),
         const Text(
@@ -366,12 +389,10 @@ class _PaginaDenunciarGolpeState extends State<PaginaDenunciarGolpe> {
               backgroundColor: CoresGalaxy.superficie,
               side: const BorderSide(color: CoresGalaxy.borda),
               labelStyle: TextStyle(
-                  color: tipo == t
-                      ? CoresGalaxy.fundoEscuro
-                      : CoresGalaxy.texto,
+                  color:
+                      tipo == t ? CoresGalaxy.fundoEscuro : CoresGalaxy.texto,
                   fontWeight: FontWeight.w600),
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               onSelected: (_) => setState(() => tipo = t),
             ),
         ]),
@@ -393,7 +414,7 @@ class _PaginaDenunciarGolpeState extends State<PaginaDenunciarGolpe> {
           child: FilledButton.icon(
             onPressed: _enviar,
             icon: const Icon(Icons.report_outlined),
-            label: const Text('Registrar denúncia (simulado)'),
+            label: const Text('Registrar denúncia'),
           ),
         ),
         if (protocolo.isNotEmpty) ...[
@@ -411,8 +432,7 @@ class _PaginaDenunciarGolpeState extends State<PaginaDenunciarGolpe> {
                 'pessoa de verdade pelo canal oficial '
                 '${CentralProtecao.contato}, e golpe com prejuízo '
                 'também merece boletim de ocorrência.',
-                style: const TextStyle(
-                    color: CoresGalaxy.texto, height: 1.5)),
+                style: const TextStyle(color: CoresGalaxy.texto, height: 1.5)),
           ),
         ],
       ]);
@@ -428,8 +448,7 @@ class PaginaAjudaSeguranca extends StatelessWidget {
   const PaginaAjudaSeguranca({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      _scaffold('Ajuda e Segurança', [
+  Widget build(BuildContext context) => _scaffold('Ajuda e Segurança', [
         _titulo('Ajuda e Segurança'),
         const SizedBox(height: 8),
         const Text(
@@ -447,12 +466,11 @@ class PaginaAjudaSeguranca extends StatelessWidget {
             child: ExpansionTile(
               iconColor: CoresGalaxy.dourado,
               collapsedIconColor: CoresGalaxy.ciano,
-              leading: const Icon(Icons.shield_outlined,
-                  color: CoresGalaxy.ciano),
+              leading:
+                  const Icon(Icons.shield_outlined, color: CoresGalaxy.ciano),
               title: Text(titulo,
                   style: const TextStyle(
-                      color: CoresGalaxy.texto,
-                      fontWeight: FontWeight.w600)),
+                      color: CoresGalaxy.texto, fontWeight: FontWeight.w600)),
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -483,8 +501,7 @@ class PaginaAjudaSeguranca extends StatelessWidget {
                         fontSize: 17)),
                 SizedBox(height: 10),
                 Text(CentralProtecao.compromisso,
-                    style: TextStyle(
-                        color: CoresGalaxy.texto, height: 1.5)),
+                    style: TextStyle(color: CoresGalaxy.texto, height: 1.5)),
               ]),
         ),
       ]);
@@ -520,12 +537,21 @@ class _BarraLateralGalaxyState extends State<BarraLateralGalaxy> {
         'Central de Proteção',
         () => abrirCentralProtecao(context, aoIrCartao: widget.aoIrCartao)
       ),
-      (Icons.phonelink_erase_outlined, 'Roubaram meu celular',
-          () => abrirRoubaramCelular(context)),
-      (Icons.report_outlined, 'Denunciar golpe',
-          () => abrirDenunciarGolpe(context)),
-      (Icons.help_outline, 'Ajuda e Segurança',
-          () => abrirAjudaSeguranca(context)),
+      (
+        Icons.phonelink_erase_outlined,
+        'Roubaram meu celular',
+        () => abrirRoubaramCelular(context)
+      ),
+      (
+        Icons.report_outlined,
+        'Denunciar golpe',
+        () => abrirDenunciarGolpe(context)
+      ),
+      (
+        Icons.help_outline,
+        'Ajuda e Segurança',
+        () => abrirAjudaSeguranca(context)
+      ),
     ];
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -557,8 +583,8 @@ class _BarraLateralGalaxyState extends State<BarraLateralGalaxy> {
                                 minimumSize: const Size(56, 48),
                                 backgroundColor: CoresGalaxy.superficie2,
                                 foregroundColor: CoresGalaxy.texto,
-                                side: const BorderSide(
-                                    color: CoresGalaxy.ciano)),
+                                side:
+                                    const BorderSide(color: CoresGalaxy.ciano)),
                           ),
                         ),
                       ),

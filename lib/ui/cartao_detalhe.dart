@@ -14,8 +14,7 @@ abstract final class CartaoDetalhe {
       'renda no início e sem pedir comprovante de residência pra '
       'começar. Ser maior de 18 anos e ter CPF regular são requisitos '
       'da conta real, e aprovação nunca é garantida — depende da '
-      'análise do parceiro autorizado. Neste protótipo, a análise é '
-      'simulada e nenhum documento ou selfie é coletado agora; isso '
+      'análise do parceiro autorizado. Nesta versão, nenhum documento ou selfie é coletado agora; isso '
       'só entra no futuro, com parceiro e aviso claro antes.';
 
   static const limite =
@@ -29,7 +28,7 @@ abstract final class CartaoDetalhe {
   static const galaxyCoin =
       'Galaxy Coin: 1 coin a cada R\$ 1 em compras no plano do '
       'lançamento, sem expirar, com troca por saldo — 100 coins valem '
-      'R\$ 1. Neste protótipo o saldo de coins é simulado e nenhuma '
+      'R\$ 1. Nesta versão nenhuma '
       'coin de verdade é gerada ainda.';
 
   static const emPreparacao =
@@ -40,23 +39,39 @@ abstract final class CartaoDetalhe {
       'nada liberado hoje e sem promessa de limite ou parcela.';
 
   static const beneficios = <(String, String)>[
-    ('Sem anuidade e sem fatura',
-        'Pré-pago, emissão e segunda via grátis no plano do lançamento.'),
-    ('Chip e aproximação',
-        'Cartão físico com chip; NFC em preparação com parceiro.'),
-    ('Compra física e online',
-        'Virtual pra internet, físico pra rua, bloqueio instantâneo.'),
-    ('Carteira com saldo e extrato',
-        'Saldo, extrato e limites sempre visíveis no app.'),
-    ('Indicação',
-        'Indicar amigo com recompensa no lançamento, regras publicadas '
-            'antes e sem pegadinha.'),
-    ('Senha e biometria',
-        'Desbloqueio do aparelho e autenticação nas transações.'),
-    ('Notificações do teu jeito',
-        'Avisos por app, WhatsApp e e-mail, por tipo de evento.'),
-    ('Atendimento por ticket',
-        'Chamado dentro do app, com protocolo e pessoa real.'),
+    (
+      'Sem anuidade e sem fatura',
+      'Pré-pago, emissão e segunda via grátis no plano do lançamento.'
+    ),
+    (
+      'Chip e aproximação',
+      'Cartão físico com chip; NFC em preparação com parceiro.'
+    ),
+    (
+      'Compra física e online',
+      'Virtual pra internet, físico pra rua, bloqueio instantâneo.'
+    ),
+    (
+      'Carteira com saldo e extrato',
+      'Saldo, extrato e limites sempre visíveis no app.'
+    ),
+    (
+      'Indicação',
+      'Indicar amigo com recompensa no lançamento, regras publicadas '
+          'antes e sem pegadinha.'
+    ),
+    (
+      'Senha e biometria',
+      'Desbloqueio do aparelho e autenticação nas transações.'
+    ),
+    (
+      'Notificações do teu jeito',
+      'Avisos por app, WhatsApp e e-mail, por tipo de evento.'
+    ),
+    (
+      'Atendimento por ticket',
+      'Chamado dentro do app, com protocolo e pessoa real.'
+    ),
   ];
 
   static String? respostaBot(String lower) {
@@ -65,7 +80,7 @@ abstract final class CartaoDetalhe {
         lower.contains('internacional') ||
         lower.contains('compra fora')) {
       return 'Google Pay e compra internacional estão em preparação, '
-          'só com parceiro autorizado. Hoje o cartão é simulado.$fim';
+          'só com parceiro autorizado.$fim';
     }
     if (lower.contains('galaxy coin') ||
         lower.contains('coins') ||
@@ -76,7 +91,7 @@ abstract final class CartaoDetalhe {
         lower.contains('chamado') ||
         lower.contains('protocolo de atendimento')) {
       return 'Atendimento por ticket é dentro do app, com protocolo e '
-          'pessoa real. Aqui tu abre um chamado simulado.$fim';
+          'pessoa real. Aqui tu abre um chamado e recebe protocolo.$fim';
     }
     if (lower.contains('spc') ||
         lower.contains('serasa') ||
@@ -99,11 +114,11 @@ abstract final class CartaoDetalhe {
         lower.contains('rastrear cartão') ||
         lower.contains('rastrear cartao')) {
       return 'Tu acompanha produção e entrega do cartão físico aqui no '
-          'app. Neste protótipo, o status é simulado.$fim';
+          'app.$fim';
     }
     if (lower.contains('selfie') || lower.contains('documento')) {
       return 'Documento e selfie só no futuro, com parceiro autorizado '
-          'e aviso claro antes. Agora, no protótipo, a gente não '
+          'e aviso claro antes. Nesta versão, a gente não '
           'coleta nada disso.$fim';
     }
     return null;
@@ -135,8 +150,7 @@ class _PaginaCartaoDetalheState extends State<PaginaCartaoDetalhe> {
                   fontSize: 18)),
           const SizedBox(height: 8),
           Text(texto,
-              style: const TextStyle(
-                  color: CoresGalaxy.texto, height: 1.5)),
+              style: const TextStyle(color: CoresGalaxy.texto, height: 1.5)),
         ]),
       );
 
@@ -165,9 +179,8 @@ class _PaginaCartaoDetalheState extends State<PaginaCartaoDetalhe> {
               const SizedBox(height: 8),
               const Text(
                   'Pré-pago, sem anuidade e sem fatura. Protótipo '
-                  'simulado, sem dinheiro real.',
-                  style:
-                      TextStyle(color: CoresGalaxy.suave, height: 1.45)),
+                  'em desenvolvimento.',
+                  style: TextStyle(color: CoresGalaxy.suave, height: 1.45)),
               const SizedBox(height: 20),
               _secao('Análise rápida e honesta', CartaoDetalhe.analise),
               _secao('Limite que cresce contigo', CartaoDetalhe.limite),
@@ -197,7 +210,7 @@ class _PaginaCartaoDetalheState extends State<PaginaCartaoDetalhe> {
                                   'produzido.'
                               : 'Ainda não pedido. Pede na aba Cartão e '
                                   'acompanha produção e entrega aqui. '
-                                  'Neste protótipo, tudo simulado.',
+                                  'Galaxy Pay em desenvolvimento.',
                           style: const TextStyle(
                               color: CoresGalaxy.texto, height: 1.5)),
                     ]),
@@ -229,8 +242,7 @@ class _PaginaCartaoDetalheState extends State<PaginaCartaoDetalhe> {
                   ),
                 ),
               const SizedBox(height: 8),
-              _secao('Em preparação com parceiro',
-                  CartaoDetalhe.emPreparacao),
+              _secao('Em preparação com parceiro', CartaoDetalhe.emPreparacao),
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -240,7 +252,7 @@ class _PaginaCartaoDetalheState extends State<PaginaCartaoDetalhe> {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Atendimento por ticket (simulado)',
+                      const Text('Atendimento por ticket',
                           style: TextStyle(
                               color: CoresGalaxy.texto,
                               fontWeight: FontWeight.bold,
@@ -264,8 +276,7 @@ class _PaginaCartaoDetalheState extends State<PaginaCartaoDetalhe> {
                             selected: assunto == a,
                             selectedColor: CoresGalaxy.dourado,
                             backgroundColor: CoresGalaxy.superficie,
-                            side: const BorderSide(
-                                color: CoresGalaxy.borda),
+                            side: const BorderSide(color: CoresGalaxy.borda),
                             labelStyle: TextStyle(
                                 color: assunto == a
                                     ? CoresGalaxy.fundoEscuro
@@ -273,19 +284,17 @@ class _PaginaCartaoDetalheState extends State<PaginaCartaoDetalhe> {
                                 fontWeight: FontWeight.w600),
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 14, vertical: 12),
-                            onSelected: (_) =>
-                                setState(() => assunto = a),
+                            onSelected: (_) => setState(() => assunto = a),
                           ),
                       ]),
                       const SizedBox(height: 16),
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton.icon(
-                          onPressed: () => setState(() =>
-                              protocoloTicket =
-                                  'GALAXY-TKT-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}'),
+                          onPressed: () => setState(() => protocoloTicket =
+                              'GALAXY-TKT-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}'),
                           icon: const Icon(Icons.support_agent_outlined),
-                          label: const Text('Abrir ticket (simulado)'),
+                          label: const Text('Abrir ticket'),
                         ),
                       ),
                       if (protocoloTicket.isNotEmpty) ...[

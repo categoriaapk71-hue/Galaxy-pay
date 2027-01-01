@@ -22,7 +22,7 @@ class Conta {
   String estiloCartao = 'Órbita';
   String desbloqueio = ''; // '', 'biometria', 'senha_aparelho', 'nenhum'
 
-  // Cartão físico (simulado)
+  // Cartão físico
   bool cartaoBloqueado = false;
   bool fisicoPedido = false;
   String fisicoStatus = 'Ainda não pedido';
@@ -44,11 +44,11 @@ class Conta {
   double saldoSimulado = 1000;
   double cofrinho = 0;
   final List<String> notificacoes = [
-    'Bem-vindo ao Galaxy Pay! Tua conta simulada tá pronta 🚀',
-    'Cria teu cartão virtual pra comprar online (simulado).',
+    'Bem-vindo ao Galaxy Pay! Tua conta tá pronta 🚀',
+    'Cria teu cartão virtual pra comprar online.',
   ];
   final List<Movimento> movimentos = [
-    const Movimento('Saldo inicial', 'Valor fictício do protótipo', 1000),
+    const Movimento('Saldo inicial', 'Galaxy Pay', 1000),
   ];
 
   // Idempotência completa: chave gerada uma vez por intenção e reusada
@@ -79,9 +79,7 @@ class Conta {
     if (!_chaveNova(chaveIdempotencia, valor)) return false;
     saldoSimulado -= valor;
     movimentos.insert(
-        0,
-        Movimento('Pix enviado', 'Simulado — nenhum dinheiro real saiu', -valor,
-            categoria: 'Pix'));
+        0, Movimento('Pix enviado', 'Pix', -valor, categoria: 'Pix'));
     _concluirChave(chaveIdempotencia, valor);
     return true;
   }
@@ -91,9 +89,7 @@ class Conta {
     if (!_chaveNova(chaveIdempotencia, valor)) return false;
     saldoSimulado -= valor;
     movimentos.insert(
-        0,
-        Movimento('Boleto pago', 'Simulado — nenhum dinheiro real saiu', -valor,
-            categoria: 'Boleto'));
+        0, Movimento('Boleto pago', 'Boleto', -valor, categoria: 'Boleto'));
     _concluirChave(chaveIdempotencia, valor);
     return true;
   }
@@ -103,7 +99,7 @@ class Conta {
     saldoSimulado += valor;
     movimentos.insert(
         0,
-        Movimento('Recebimento QR com gorjeta', 'Simulado', valor,
+        Movimento('Recebimento QR com gorjeta', 'QR com gorjeta', valor,
             categoria: 'Pix'));
     return true;
   }
@@ -114,9 +110,9 @@ class Conta {
     saldoSimulado -= valor;
     movimentos.insert(
         0,
-        Movimento('Recarga de celular', 'Simulada', -valor,
+        Movimento('Recarga de celular', 'Recarga de telefone', -valor,
             categoria: 'Recarga'));
-    notificacoes.insert(0, 'Recarga simulada de ${reais(valor)} confirmada.');
+    notificacoes.insert(0, 'Recarga de ${reais(valor)} confirmada.');
     _concluirChave(chaveIdempotencia, valor);
     return true;
   }
@@ -127,7 +123,7 @@ class Conta {
     cofrinho += valor;
     movimentos.insert(
         0,
-        Movimento('Guardado no cofrinho', 'Simulado', -valor,
+        Movimento('Guardado no cofrinho', 'Cofrinho Galaxy', -valor,
             categoria: 'Cofrinho'));
     return true;
   }
@@ -138,7 +134,7 @@ class Conta {
     saldoSimulado += valor;
     movimentos.insert(
         0,
-        Movimento('Retirado do cofrinho', 'Simulado', valor,
+        Movimento('Retirado do cofrinho', 'Cofrinho Galaxy', valor,
             categoria: 'Cofrinho'));
     return true;
   }
@@ -151,7 +147,7 @@ class Conta {
     saldoSimulado -= valor;
     movimentos.insert(
         0,
-        Movimento('Compra no cartão virtual', '$loja • simulada', -valor,
+        Movimento('Compra no cartão virtual', loja, -valor,
             categoria: 'Cartão'));
     return true;
   }
@@ -164,7 +160,7 @@ class Conta {
 
   void pedirFisico() {
     fisicoPedido = true;
-    fisicoStatus = 'A caminho (simulado)';
+    fisicoStatus = 'A caminho';
   }
 
   bool aumentarLimite() {

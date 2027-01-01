@@ -23,7 +23,7 @@ abstract final class SeuDinheiro {
           'pouco toda semana já muda o jogo — e mira, com o tempo, '
           'alguns meses das tuas despesas essenciais.',
       'Treina no Cofrinho Galaxy: cria a meta "reserva" e guarda um '
-          'valor simulado pra criar o hábito.',
+          'um valor por semana pra criar o hábito.',
     ),
     (
       'Meta com nome guarda melhor',
@@ -110,7 +110,7 @@ abstract final class SeuDinheiro {
     if (lower.contains('cofrinho') || lower.contains('meta')) {
       return 'Meta com nome guarda melhor: cria a meta no Cofrinho '
           'Galaxy (reserva, moto, lazer) e guarda um pouco por vez. '
-          'Neste protótipo é simulado, sem rendimento.$fim';
+          'Sem promessa de rendimento.$fim';
     }
     if (lower.contains('gastar menos') ||
         lower.contains('economizar') ||
@@ -192,8 +192,7 @@ class PaginaSeuDinheiro extends StatelessWidget {
                   'Comportamento financeiro em português simples: '
                   'reserva, metas, hábitos e bem-estar, ligados ao teu '
                   'cofrinho.',
-                  style:
-                      TextStyle(color: CoresGalaxy.suave, height: 1.45)),
+                  style: TextStyle(color: CoresGalaxy.suave, height: 1.45)),
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(20),
@@ -202,8 +201,7 @@ class PaginaSeuDinheiro extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: CoresGalaxy.dourado)),
                 child: const Text(SeuDinheiro.aviso,
-                    style: TextStyle(
-                        color: CoresGalaxy.texto, height: 1.5)),
+                    style: TextStyle(color: CoresGalaxy.texto, height: 1.5)),
               ),
               const SizedBox(height: 20),
               for (final (titulo, textoDica, ligacao) in SeuDinheiro.dicas)
@@ -245,15 +243,14 @@ class PaginaSeuDinheiro extends StatelessWidget {
                       aoAbrirCofrinho!();
                     },
                     icon: const Icon(Icons.savings_outlined),
-                    label: const Text('Abrir meu cofrinho (simulado)'),
+                    label: const Text('Abrir meu cofrinho'),
                   ),
                 ),
               ],
               const SizedBox(height: 20),
               const Text('Teu dinheiro, tua órbita. 🚀',
                   style: TextStyle(
-                      color: CoresGalaxy.dourado,
-                      fontWeight: FontWeight.bold)),
+                      color: CoresGalaxy.dourado, fontWeight: FontWeight.bold)),
             ],
           ),
         ),

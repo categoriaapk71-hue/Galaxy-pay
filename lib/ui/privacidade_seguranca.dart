@@ -9,6 +9,8 @@ import 'tema.dart';
 abstract final class PrivacidadeSeguranca {
   static const vigencia = '01/01/2027';
   static const contato = 'categoriaapk71@gmail.com';
+  static const avisoDesenvolvimento =
+      'Galaxy Pay em desenvolvimento com parceiro autorizado em preparação; nesta versão de teste nenhum dinheiro real se move e não uses CPF/senha real';
 
   static const privacidadeTitulo = 'Política de privacidade';
   static const segurancaTitulo = 'Termos de segurança';
@@ -273,9 +275,15 @@ class PaginaPrivacidadeSeguranca extends StatelessWidget {
             const SizedBox(height: 8),
             const Text(
               'Em português simples, sem juridiquês. '
-              'Vale a partir de ${PrivacidadeSeguranca.vigencia} · '
-              'Galaxy Pay em protótipo simulado, ainda não é banco licenciado.',
+              'Vale a partir de ${PrivacidadeSeguranca.vigencia}.',
               style: TextStyle(color: CoresGalaxy.suave, height: 1.45),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              '${PrivacidadeSeguranca.avisoDesenvolvimento}. '
+              'Ainda não é banco licenciado.',
+              style: TextStyle(
+                  color: CoresGalaxy.suave, fontSize: 13, height: 1.4),
             ),
             const SizedBox(height: 20),
             for (final (cabecalho, corpo) in secoes) ...[

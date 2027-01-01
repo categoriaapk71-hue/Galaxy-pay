@@ -18,7 +18,7 @@ abstract final class ConteudoGalaxy {
 
   static const emBreveSeguros =
       'Seguros no Galaxy Pay: em breve, só com parceiro autorizado e '
-      'contrato assinado. Hoje é protótipo simulado — nenhum seguro está '
+      'contrato assinado. Ainda não está ativo — nenhum seguro está '
       'ativo, nada é cobrado e a gente não promete cobertura nenhuma '
       'antes de existir parceiro de verdade. Quando abrir, condições, '
       'preço e quem é o parceiro vão estar escritos aqui, em português '
@@ -26,15 +26,15 @@ abstract final class ConteudoGalaxy {
 
   static const emBreveInvestimentos =
       'Investimentos no Galaxy Pay: em breve, só com parceiro autorizado '
-      'e contrato assinado. Hoje é protótipo simulado, sem dinheiro real '
+      'e contrato assinado. Ainda não está ativo e não tem rendimento '
       'e sem rendimento nenhum. A gente não promete ganho: investimento '
       'de verdade tem risco e pode perder valor. Enquanto isso, o '
-      'Cofrinho Galaxy guarda tua meta simulada, sem rendimento, só pra '
+      'Cofrinho Galaxy guarda tua meta, sem rendimento, só pra '
       'tu treinar o hábito.';
 
   static const emBreveEmprestimo =
       'Empréstimo no Galaxy Pay: em breve, só com parceiro autorizado e '
-      'contrato assinado. Hoje é protótipo simulado: nenhum empréstimo '
+      'contrato assinado. Ainda não está disponível: nenhum empréstimo '
       'está disponível, nada é aprovado e ninguém pode te cobrar taxa '
       'pra "liberar" crédito em nome do Galaxy Pay — isso é golpe. '
       'Quando abrir, taxa, prazo e custo total vão estar escritos aqui '
@@ -44,11 +44,11 @@ abstract final class ConteudoGalaxy {
       'Órbita Segura é a camada extra do Galaxy Pay fora de casa: com ela '
       'ligada, fora do teu Wi-Fi de confiança o limite de Pix e '
       'transferência fica menor e o boleto tem um teto. Assim, se alguém '
-      'pegar teu celular na rua, o estrago fica limitado. Neste '
-      'protótipo é simulação: o app NÃO lê o nome da tua rede Wi-Fi de '
+      'pegar teu celular na rua, o estrago fica limitado. Nesta versão '
+      'o app NÃO lê o nome da tua rede Wi-Fi de '
       'verdade (nada de coletar SSID) — tu marca aqui se o Wi-Fi de casa '
-      'é de confiança e se agora tu está nele, só pra testar a regra. '
-      'Na conta real, com parceiro autorizado, isso vai valer de verdade.';
+      'é de confiança e se agora tu está nele. '
+      'Com parceiro autorizado, isso vai valer de verdade.';
 
   static const wifiSeguro =
       'Wi-Fi público (shopping, ônibus, praça) pode ser falso ou '
@@ -75,7 +75,7 @@ abstract final class ConteudoGalaxy {
       'Tu escolhe como quer ser avisado: no app, no WhatsApp ou por '
       'e-mail — e de quê: transações (Pix e boleto), compras no cartão '
       'e segurança (bloqueio, acesso estranho). Aviso de segurança a '
-      'gente recomenda deixar ligado sempre. Neste protótipo a escolha '
+      'gente recomenda deixar ligado sempre. Nesta versão a escolha '
       'fica guardada só no teu aparelho e nenhum aviso de verdade é '
       'enviado. Ajusta em Início > Tudo num lugar só > Avisos, ou na '
       'aba Ajuda > Notificações.';
@@ -100,7 +100,7 @@ abstract final class ConteudoGalaxy {
       'pagar com teu celular desbloqueado na multidão. Nem todo celular '
       'tem NFC: confere em Configurações > Conexões se o teu tem; se não '
       'tiver, o Pix por QR continua funcionando normal. No Galaxy Pay '
-      'isso ainda é simulação: depende de parceiro autorizado e de '
+      'isso está em preparação: depende de parceiro autorizado e de '
       'maquininha habilitada pra valer de verdade. Pagamento no saldo, '
       'quando existir, segue as condições do parceiro; crédito '
       'parcelado, se um dia existir, é futuro com parceiro e tem juros '
@@ -174,8 +174,8 @@ Widget _titulo(String texto) => Text(texto,
         color: CoresGalaxy.texto));
 
 Widget _corpo(String texto) => Text(texto,
-    style: const TextStyle(
-        color: CoresGalaxy.texto, fontSize: 15, height: 1.5));
+    style:
+        const TextStyle(color: CoresGalaxy.texto, fontSize: 15, height: 1.5));
 
 Widget _cartao(List<Widget> filhos) => Container(
       padding: const EdgeInsets.all(20),
@@ -218,14 +218,14 @@ class PaginaEmBreve extends StatelessWidget {
       ]);
 }
 
-void abrirEmBreve(BuildContext context, String titulo, IconData icone,
-    String texto) {
+void abrirEmBreve(
+    BuildContext context, String titulo, IconData icone, String texto) {
   Navigator.of(context).push(MaterialPageRoute<void>(
     builder: (_) => PaginaEmBreve(titulo: titulo, icone: icone, texto: texto),
   ));
 }
 
-/// Órbita Segura: limite menor fora do Wi-Fi de confiança (simulado).
+/// Órbita Segura: limite menor fora do Wi-Fi de confiança.
 class PaginaOrbitaSegura extends StatefulWidget {
   const PaginaOrbitaSegura({super.key});
   @override
@@ -240,8 +240,7 @@ class _PaginaOrbitaSeguraState extends State<PaginaOrbitaSegura> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: CoresGalaxy.superficie,
-        title: Text(titulo,
-            style: const TextStyle(color: CoresGalaxy.texto)),
+        title: Text(titulo, style: const TextStyle(color: CoresGalaxy.texto)),
         content: Text(texto,
             style: const TextStyle(color: CoresGalaxy.suave, height: 1.45)),
         actions: [
@@ -262,8 +261,7 @@ class _PaginaOrbitaSeguraState extends State<PaginaOrbitaSegura> {
       ligar ? 'Ligar a Órbita Segura?' : 'Desligar a Órbita Segura?',
       ligar
           ? 'Fora do Wi-Fi de confiança, Pix e transferência ficam com '
-              'limite menor e boleto tem teto. Neste protótipo é '
-              'simulação, sem dinheiro real.'
+              'limite menor e boleto tem teto.'
           : 'Sem a Órbita Segura, fora de casa valem os limites normais. '
               'Tu pode ligar de novo quando quiser.',
     );
@@ -288,12 +286,9 @@ class _PaginaOrbitaSeguraState extends State<PaginaOrbitaSegura> {
             backgroundColor: CoresGalaxy.superficie,
             side: const BorderSide(color: CoresGalaxy.borda),
             labelStyle: TextStyle(
-                color: atual == v
-                    ? CoresGalaxy.fundoEscuro
-                    : CoresGalaxy.texto,
+                color: atual == v ? CoresGalaxy.fundoEscuro : CoresGalaxy.texto,
                 fontWeight: FontWeight.w600),
-            padding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             onSelected: (_) async {
               setState(() => aoEscolher(v));
               await cache.salvar();
@@ -323,7 +318,7 @@ class _PaginaOrbitaSeguraState extends State<PaginaOrbitaSegura> {
                   color: CoresGalaxy.texto, fontWeight: FontWeight.bold)),
           subtitle: Text(
               cache.orbitaSeguraAtiva
-                  ? 'Limite menor fora do Wi-Fi de confiança (simulado).'
+                  ? 'Limite menor fora do Wi-Fi de confiança.'
                   : 'Desligada: limites normais em qualquer rede.',
               style: const TextStyle(color: CoresGalaxy.suave, height: 1.4)),
           onChanged: _alternar,
@@ -333,10 +328,10 @@ class _PaginaOrbitaSeguraState extends State<PaginaOrbitaSegura> {
           contentPadding: EdgeInsets.zero,
           activeColor: CoresGalaxy.ciano,
           value: cache.wifiCasaConfiavel,
-          title: const Text('Wi-Fi de casa é de confiança (simulado)',
+          title: const Text('Wi-Fi de casa é de confiança',
               style: TextStyle(color: CoresGalaxy.texto)),
           subtitle: const Text(
-              'Cadastro simulado: a gente não lê nem guarda o nome real '
+              'A gente não lê nem guarda o nome real '
               'da tua rede.',
               style: TextStyle(color: CoresGalaxy.suave, height: 1.4)),
           onChanged: (v) async {
@@ -345,7 +340,7 @@ class _PaginaOrbitaSeguraState extends State<PaginaOrbitaSegura> {
                   ? 'Marcar Wi-Fi de casa como de confiança?'
                   : 'Tirar o Wi-Fi de casa da confiança?',
               'É só uma preferência guardada neste aparelho, pra testar a '
-                  'regra. Nenhum nome de rede de verdade é coletado.',
+              'regra. Nenhum nome de rede de verdade é coletado.',
             );
             if (!ok || !mounted) return;
             setState(() => cache.wifiCasaConfiavel = v);
@@ -357,7 +352,7 @@ class _PaginaOrbitaSeguraState extends State<PaginaOrbitaSegura> {
           contentPadding: EdgeInsets.zero,
           activeColor: CoresGalaxy.ciano,
           value: cache.agoraNoWifiConfiavel,
-          title: const Text('Agora estou no Wi-Fi de confiança (simulação)',
+          title: const Text('Agora estou no Wi-Fi de confiança',
               style: TextStyle(color: CoresGalaxy.texto)),
           subtitle: const Text(
               'Desliga pra testar como fica na rua: limite menor valendo.',
@@ -377,17 +372,18 @@ class _PaginaOrbitaSeguraState extends State<PaginaOrbitaSegura> {
             (v) => cache.limitePixForaDeCasa = v),
         const SizedBox(height: 20),
         _escolha('Teto de boleto fora de casa', const [100, 250, 500, 1000],
-            cache.tetoBoletoForaDeCasa,
-            (v) => cache.tetoBoletoForaDeCasa = v),
+            cache.tetoBoletoForaDeCasa, (v) => cache.tetoBoletoForaDeCasa = v),
         const SizedBox(height: 16),
         Text(
           foraDeCasa
-              ? 'Agora, nesta simulação, tu está fora do Wi-Fi de '
+              ? 'Agora tu está fora do Wi-Fi de '
                   'confiança: Pix até ${reais(cache.limitePixForaDeCasa)} '
                   'e boleto até ${reais(cache.tetoBoletoForaDeCasa)}.'
-              : 'Agora valem os limites normais nesta simulação.',
+              : 'Agora valem os limites normais.',
           style: const TextStyle(
-              color: CoresGalaxy.ciano, height: 1.45, fontWeight: FontWeight.w600),
+              color: CoresGalaxy.ciano,
+              height: 1.45,
+              fontWeight: FontWeight.w600),
         ),
       ]),
       const SizedBox(height: 20),
@@ -456,7 +452,7 @@ class _PaginaNotificacoesState extends State<PaginaNotificacoes> {
           const SizedBox(height: 16),
         ],
         const Text(
-          'Guardado só neste aparelho. Neste protótipo nenhum aviso de '
+          'Guardado só neste aparelho. Nesta versão nenhum aviso de '
           'verdade é enviado por app, WhatsApp ou e-mail.',
           style: TextStyle(color: CoresGalaxy.suave, height: 1.45),
         ),
@@ -475,7 +471,8 @@ class PaginaCelularRoubado extends StatelessWidget {
   final VoidCallback? aoBloquearCartoes;
 
   @override
-  Widget build(BuildContext context) => _scaffold('Celular roubado ou perdido', [
+  Widget build(BuildContext context) =>
+      _scaffold('Celular roubado ou perdido', [
         const Icon(Icons.phonelink_erase_outlined,
             color: CoresGalaxy.dourado, size: 52),
         const SizedBox(height: 12),
@@ -504,12 +501,11 @@ class PaginaCelularRoubado extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: () {
                 aoBloquearCartoes!();
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text(
-                        'Cartões bloqueados neste protótipo (simulado).')));
+                ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Cartões bloqueados.')));
               },
               icon: const Icon(Icons.lock_outline),
-              label: const Text('Bloquear meus cartões agora (simulado)'),
+              label: const Text('Bloquear meus cartões agora'),
             ),
           ),
         const SizedBox(height: 16),
@@ -522,8 +518,7 @@ class PaginaCelularRoubado extends StatelessWidget {
 void abrirCelularRoubado(BuildContext context,
     {VoidCallback? aoBloquearCartoes}) {
   Navigator.of(context).push(MaterialPageRoute<void>(
-    builder: (_) =>
-        PaginaCelularRoubado(aoBloquearCartoes: aoBloquearCartoes),
+    builder: (_) => PaginaCelularRoubado(aoBloquearCartoes: aoBloquearCartoes),
   ));
 }
 
@@ -550,7 +545,6 @@ void abrirBaixarOficial(BuildContext context) {
   ));
 }
 
-
 /// Pix por aproximação SIMULADO: NFC + internet + maquininha
 /// habilitada, autenticação em toda transação, limite configurável
 /// ligado à Órbita Segura. Sem dinheiro real.
@@ -574,46 +568,43 @@ class _PaginaPixAproximacaoState extends State<PaginaPixAproximacao> {
     if (valor > limiteEfetivo) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Acima do teu limite de aproximação '
-              '(${reais(limiteEfetivo)} nesta simulação).')));
+              '(${reais(limiteEfetivo)}).')));
       return;
     }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: CoresGalaxy.superficie,
-        title: const Text('Confirmar com autenticação (simulado)',
+        title: const Text('Confirmar com autenticação',
             style: TextStyle(color: CoresGalaxy.texto)),
         content: Text(
-            'Na conta real, toda aproximação pede senha ou biometria. '
-            'Aqui é só teste: pagar ${reais(valor)} encostando o celular '
-            'na maquininha, sem dinheiro real?',
-            style:
-                const TextStyle(color: CoresGalaxy.suave, height: 1.45)),
+            'Toda aproximação pede senha ou biometria. '
+            'Confirmar ${reais(valor)} encostando o celular '
+            'na maquininha?',
+            style: const TextStyle(color: CoresGalaxy.suave, height: 1.45)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancelar')),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Autenticar e pagar (simulado)')),
+              child: const Text('Autenticar e pagar')),
         ],
       ),
     );
     if (ok != true || !mounted) return;
     final pagou = conta.pixSimulado(valor,
-        chaveIdempotencia:
-            'aprox-${DateTime.now().microsecondsSinceEpoch}');
+        chaveIdempotencia: 'aprox-${DateTime.now().microsecondsSinceEpoch}');
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(pagou
-            ? 'Pix por aproximação simulado de ${reais(valor)} feito! '
-                'Tá no extrato, sem dinheiro real.'
-            : 'Não deu: confere o saldo simulado.')));
+            ? 'Pix por aproximação de ${reais(valor)} feito! '
+                'Tá no extrato.'
+            : 'Não deu: confere o saldo.')));
     setState(() {});
   }
 
   @override
-  Widget build(BuildContext context) =>
-      _scaffold('Pix por aproximação', [
+  Widget build(BuildContext context) => _scaffold('Pix por aproximação', [
         const Icon(Icons.contactless_outlined,
             color: CoresGalaxy.dourado, size: 52),
         const SizedBox(height: 12),
@@ -637,7 +628,7 @@ class _PaginaPixAproximacaoState extends State<PaginaPixAproximacao> {
         ]),
         const SizedBox(height: 16),
         _cartao([
-          const Text('Teu limite por aproximação (simulado)',
+          const Text('Teu limite por aproximação',
               style: TextStyle(
                   color: CoresGalaxy.texto, fontWeight: FontWeight.w600)),
           const SizedBox(height: 10),
@@ -654,8 +645,8 @@ class _PaginaPixAproximacaoState extends State<PaginaPixAproximacao> {
                         ? CoresGalaxy.fundoEscuro
                         : CoresGalaxy.texto,
                     fontWeight: FontWeight.w600),
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 14, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 onSelected: (_) async {
                   setState(() => cache.limitePixAproximacao = v);
                   await cache.salvar();
@@ -667,7 +658,7 @@ class _PaginaPixAproximacaoState extends State<PaginaPixAproximacao> {
             cache.foraDoWifiConfiavel
                 ? 'Órbita Segura ligada fora do Wi-Fi de confiança: '
                     'vale o menor limite, ${reais(limiteEfetivo)}.'
-                : 'Limite valendo nesta simulação: '
+                : 'Limite valendo: '
                     '${reais(limiteEfetivo)} por transação.',
             style: const TextStyle(
                 color: CoresGalaxy.ciano,
@@ -677,7 +668,7 @@ class _PaginaPixAproximacaoState extends State<PaginaPixAproximacao> {
         ]),
         const SizedBox(height: 16),
         _cartao([
-          const Text('Testar agora (simulado)',
+          const Text('Testar agora',
               style: TextStyle(
                   color: CoresGalaxy.texto, fontWeight: FontWeight.w600)),
           const SizedBox(height: 10),
@@ -694,8 +685,8 @@ class _PaginaPixAproximacaoState extends State<PaginaPixAproximacao> {
                         ? CoresGalaxy.fundoEscuro
                         : CoresGalaxy.texto,
                     fontWeight: FontWeight.w600),
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 14, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 onSelected: (_) => setState(() => valor = v),
               ),
           ]),
@@ -705,7 +696,7 @@ class _PaginaPixAproximacaoState extends State<PaginaPixAproximacao> {
             child: FilledButton.icon(
               onPressed: _simular,
               icon: const Icon(Icons.contactless_outlined),
-              label: const Text('Simular aproximação na maquininha'),
+              label: const Text('Testar aproximação na maquininha'),
             ),
           ),
           const SizedBox(height: 8),

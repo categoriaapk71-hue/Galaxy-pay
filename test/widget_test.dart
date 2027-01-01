@@ -48,7 +48,8 @@ void main() {
     expect(find.text('Gerar CPF de teste'), findsOneWidget);
     expect(find.text('Criar conta grátis'), findsOneWidget);
     expect(find.text('Já tenho conta'), findsOneWidget);
-    expect(find.textContaining('Protótipo simulado'), findsWidgets);
+    expect(find.textContaining('Protótipo'), findsNothing);
+    expect(find.textContaining('CPF real'), findsWidgets);
   });
   testWidgets('ja tenho conta abre login com CPF e senha', (tester) async {
     tester.view.physicalSize = const Size(1080, 3200);
@@ -123,16 +124,64 @@ void main() {
       'Cartão',
       'Ajuda',
       'Pix',
+      'Pagar',
+      'Recarga telefone',
+      'Pagar boleto',
+      'Cofrinho',
       'Cobrar QR',
       'Indicar',
       'Meus cartões',
       'Criar cartão virtual',
       'Pedir cartão físico',
-      'Desbloqueio do aparelho',
       'Robozinho'
     ]) {
       expect(find.text(t), findsWidgets, reason: t);
     }
+    await tester.scrollUntilVisible(find.text('Desbloqueio do aparelho'), 300,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Desbloqueio do aparelho'), findsWidgets);
+  });
+  testWidgets('atalhos home abrem pix, boleto, recarga e cofrinho',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: ShellPage()));
+    await tester.pumpAndSettle();
+    // Pix
+    await tester.tap(find.text('Pix').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Enviar Pix'), findsOneWidget);
+    expect(find.textContaining('simulado'), findsNothing);
+    await tester.tap(find.text('Enviar Pix'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Pix enviado'), findsWidgets);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    // Pagar boleto
+    await tester.tap(find.text('Pagar boleto').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Linha digitável'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    // Recarga telefone com campo de telefone
+    await tester.tap(find.text('Recarga telefone').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Telefone com DDD'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, '21999999999');
+    await tester.tap(find.text('Recarregar'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Recarga confirmada'), findsWidgets);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    // Cofrinho
+    await tester.tap(find.text('Cofrinho').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Cofrinho Galaxy'), findsOneWidget);
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Guardado no cofrinho'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
   test('pix simulado debita e registra extrato', () {
     final antes = conta.saldoSimulado;
@@ -179,9 +228,14 @@ void main() {
   test('webhook so assinatura conferida e duplicado ignorado', () async {
     final fila = FilaWebhooks();
     bool ok(Map<String, dynamic> e) => e['assinatura'] == 'ok';
-    expect(fila.receber({'id': 'e1', 'assinatura': 'x'}, assinaturaConfere: ok), isFalse);
-    expect(fila.receber({'id': 'e1', 'assinatura': 'ok'}, assinaturaConfere: ok), isTrue);
-    expect(fila.receber({'id': 'e1', 'assinatura': 'ok'}, assinaturaConfere: ok), isFalse);
+    expect(fila.receber({'id': 'e1', 'assinatura': 'x'}, assinaturaConfere: ok),
+        isFalse);
+    expect(
+        fila.receber({'id': 'e1', 'assinatura': 'ok'}, assinaturaConfere: ok),
+        isTrue);
+    expect(
+        fila.receber({'id': 'e1', 'assinatura': 'ok'}, assinaturaConfere: ok),
+        isFalse);
     expect(fila.pendentes, 1);
     expect(await fila.processar((_) async {}), 1);
     expect(fila.pendentes, 0);
@@ -214,7 +268,12 @@ void main() {
     final seg = PrivacidadeSeguranca.segurancaSecoes
         .map((e) => '${e.$1} ${e.$2}')
         .join(' ');
-    expect(priv, contains('protótipo simulado'));
+    expect(PrivacidadeSeguranca.avisoDesenvolvimento,
+        contains('parceiro autorizado em preparação'));
+    expect(PrivacidadeSeguranca.avisoDesenvolvimento,
+        contains('nenhum dinheiro real se move'));
+    expect(PrivacidadeSeguranca.avisoDesenvolvimento,
+        contains('não uses CPF/senha real'));
     expect(priv, contains('não é banco licenciado'));
     expect(priv, contains('categoriaapk71@gmail.com'));
     expect(priv, contains('01/01/2027'));
@@ -233,6 +292,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Política de privacidade'), findsWidgets);
     expect(find.text('Termos de segurança'), findsWidgets);
+    expect(
+        find.textContaining('parceiro autorizado em preparação'), findsWidgets);
     await tester.tap(find.text('Política de privacidade').first);
     await tester.pumpAndSettle();
     expect(find.textContaining('Primeiro, a verdade'), findsOneWidget);
@@ -247,10 +308,9 @@ void main() {
     ]) {
       expect(texto, contains('em breve'));
       expect(texto, contains('parceiro autorizado'));
-      expect(texto, contains('simulado'));
+      expect(texto, contains('Ainda não está'));
     }
-    expect(ConteudoGalaxy.emBreveInvestimentos,
-        contains('não promete ganho'));
+    expect(ConteudoGalaxy.emBreveInvestimentos, contains('não promete ganho'));
     expect(ConteudoGalaxy.emBreveEmprestimo,
         contains('aprovação nunca é garantida'));
     expect(ConteudoGalaxy.orbitaSeguraExplicacao, contains('Órbita Segura'));
@@ -261,8 +321,7 @@ void main() {
     expect(ConteudoGalaxy.celularRoubadoResumo, contains('protocolo'));
     expect(ConteudoGalaxy.baixarOficial, contains('loja oficial'));
     expect(ConteudoGalaxy.baixarOficial, contains('APK fora da loja é risco'));
-    expect(ConteudoGalaxy.wifiSeguro,
-        contains('nunca salva número de cartão'));
+    expect(ConteudoGalaxy.wifiSeguro, contains('nunca salva número de cartão'));
     final tudo = [
       ConteudoGalaxy.emBreveSeguros,
       ConteudoGalaxy.emBreveInvestimentos,
@@ -373,15 +432,13 @@ void main() {
         .join(' ');
     expect(tudo.toLowerCase(), isNot(contains('nubank')));
   });
-  testWidgets('ajuda abre central seguranca digital com busca',
-      (tester) async {
+  testWidgets('ajuda abre central seguranca digital com busca', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: AjudaTab()));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-        find.text('Segurança digital Galaxy'), 300,
+    await tester.scrollUntilVisible(find.text('Segurança digital Galaxy'), 300,
         scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Segurança digital Galaxy').first);
@@ -399,12 +456,22 @@ void main() {
     expect(SeuDinheiro.aviso, contains('educação financeira geral'));
     expect(SeuDinheiro.aviso, contains('não promete ganho'));
     final titulos = SeuDinheiro.dicas.map((d) => d.$1).join(' ');
-    for (final t in ['Reserva de emergência', 'Hábitos', 'Criança',
-        'Bem-estar', 'lazer']) {
+    for (final t in [
+      'Reserva de emergência',
+      'Hábitos',
+      'Criança',
+      'Bem-estar',
+      'lazer'
+    ]) {
       expect(titulos, contains(t), reason: t);
     }
-    for (final q in ['reserva de emergência', 'cofrinho', 'gastar menos',
-        'crianças e dinheiro', 'bem-estar financeiro']) {
+    for (final q in [
+      'reserva de emergência',
+      'cofrinho',
+      'gastar menos',
+      'crianças e dinheiro',
+      'bem-estar financeiro'
+    ]) {
       final r = SeuDinheiro.respostaBot(q);
       expect(r, isNotNull, reason: q);
       expect(r, contains('Seu dinheiro'), reason: q);
@@ -429,29 +496,27 @@ void main() {
     expect(ConteudoGalaxy.pixAproximacao, contains('NFC'));
     expect(ConteudoGalaxy.pixAproximacao, contains('autenticação'));
     expect(ConteudoGalaxy.pixAproximacao, contains('Nem todo celular'));
-    expect(ConteudoGalaxy.pixAproximacao, contains('simulação'));
+    expect(ConteudoGalaxy.pixAproximacao, contains('em preparação'));
     expect(ConteudoGalaxy.pixAproximacao, contains('juros'));
-    expect(ConteudoGalaxy.pixAproximacao,
-        contains('nada disso está liberado'));
+    expect(ConteudoGalaxy.pixAproximacao, contains('nada disso está liberado'));
   });
   testWidgets('pagina pix aproximacao abre e simula', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-        const MaterialApp(home: PaginaPixAproximacao()));
+    await tester.pumpWidget(const MaterialApp(home: PaginaPixAproximacao()));
     await tester.pumpAndSettle();
     expect(find.text('Pix por aproximação'), findsWidgets);
     await tester.scrollUntilVisible(
-        find.text('Simular aproximação na maquininha'), 300,
+        find.text('Testar aproximação na maquininha'), 300,
         scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Simular aproximação na maquininha'));
+    await tester.tap(find.text('Testar aproximação na maquininha'));
     await tester.pumpAndSettle();
     expect(find.textContaining('autenticação'), findsWidgets);
-    await tester.tap(find.text('Autenticar e pagar (simulado)'));
+    await tester.tap(find.text('Autenticar e pagar'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('simulado'), findsWidgets);
+    expect(find.textContaining('Pix por aproximação de'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -460,8 +525,13 @@ void main() {
     final tudo = PixModalidades.modalidades
         .map((m) => '${m.$1} ${m.$2} ${m.$3}')
         .join(' ');
-    for (final t in ['tradicional', 'aproximação', 'agendado',
-        'automático', 'crédito']) {
+    for (final t in [
+      'tradicional',
+      'aproximação',
+      'agendado',
+      'automático',
+      'crédito'
+    ]) {
       expect(tudo, contains(t), reason: t);
     }
     expect(tudo, contains('em preparação com parceiro autorizado'));
@@ -470,22 +540,19 @@ void main() {
     expect(PixModalidades.respostaBot('pix automático'), isNotNull);
     expect(PixModalidades.respostaBot('modalidades do pix'), isNotNull);
   });
-  testWidgets('pagina modalidades agenda e autoriza simulado',
-      (tester) async {
+  testWidgets('pagina modalidades agenda e autoriza simulado', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-        const MaterialApp(home: PaginaPixModalidades()));
+    await tester.pumpWidget(const MaterialApp(home: PaginaPixModalidades()));
     await tester.pumpAndSettle();
     expect(find.text('Quando usar cada Pix'), findsOneWidget);
-    await tester.scrollUntilVisible(
-        find.text('Agendar Pix (simulado)'), 300,
+    await tester.scrollUntilVisible(find.text('Agendar Pix'), 300,
         scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Agendar Pix (simulado)'));
+    await tester.tap(find.text('Agendar Pix'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('lembrete de saldo'), findsWidgets);
+    expect(find.textContaining('Lembrete de saldo'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -500,10 +567,8 @@ void main() {
     expect(ConhecerGalaxy.canais, contains('Libras'));
     expect(ConhecerGalaxy.canais, contains('em preparação'));
     expect(ConhecerGalaxy.respostaBot('tem conta pra mei?'), isNotNull);
-    expect(ConhecerGalaxy.respostaBot('atendimento em libras'),
-        isNotNull);
-    expect(ConhecerGalaxy.respostaBot('canais de atendimento'),
-        isNotNull);
+    expect(ConhecerGalaxy.respostaBot('atendimento em libras'), isNotNull);
+    expect(ConhecerGalaxy.respostaBot('canais de atendimento'), isNotNull);
     final tudo = '${ConhecerGalaxy.hero} ${ConhecerGalaxy.cartao} '
         '${ConhecerGalaxy.canais} ${ConhecerGalaxy.provaSocial}';
     expect(tudo.toLowerCase(), isNot(contains('milhões de clientes')));
@@ -512,8 +577,7 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-        const MaterialApp(home: PaginaConhecerGalaxy()));
+    await tester.pumpWidget(const MaterialApp(home: PaginaConhecerGalaxy()));
     await tester.pumpAndSettle();
     expect(find.textContaining('Teu dinheiro, tua órbita'), findsWidgets);
     await tester.scrollUntilVisible(find.text('Novidades Galaxy'), 300,
@@ -556,11 +620,16 @@ void main() {
   test('central protecao honesta, sem selo reivindicado', () {
     expect(CentralProtecao.compromisso, contains('não é selo'));
     expect(CentralProtecao.compromisso, contains('meta futura'));
-    final tudo = CentralProtecao.ajudaSeguranca
-        .map((e) => '${e.$1} ${e.$2}')
-        .join(' ');
-    for (final t in ['24 a 48', 'imediato', 'não reage', 'Compra negada',
-        'Permissões', 'Lista de confiança']) {
+    final tudo =
+        CentralProtecao.ajudaSeguranca.map((e) => '${e.$1} ${e.$2}').join(' ');
+    for (final t in [
+      '24 a 48',
+      'imediato',
+      'não reage',
+      'Compra negada',
+      'Permissões',
+      'Lista de confiança'
+    ]) {
       expect(tudo, contains(t), reason: t);
     }
     expect(CentralProtecao.respostaBot('central de proteção'), isNotNull);
@@ -573,12 +642,11 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-        const MaterialApp(home: PaginaDenunciarGolpe()));
+    await tester.pumpWidget(const MaterialApp(home: PaginaDenunciarGolpe()));
     await tester.pumpAndSettle();
     await tester.enterText(
         find.byType(TextField).first, 'Ligaram fingindo ser do banco');
-    await tester.tap(find.text('Registrar denúncia (simulado)'));
+    await tester.tap(find.text('Registrar denúncia'));
     await tester.pumpAndSettle();
     expect(find.textContaining('GALAXY-DEN-'), findsOneWidget);
   });
@@ -599,15 +667,13 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-        const MaterialApp(home: PaginaCartaoDetalhe()));
+    await tester.pumpWidget(const MaterialApp(home: PaginaCartaoDetalhe()));
     await tester.pumpAndSettle();
     expect(find.text('Cartão Galaxy em detalhe'), findsWidgets);
-    await tester.scrollUntilVisible(
-        find.text('Abrir ticket (simulado)'), 300,
+    await tester.scrollUntilVisible(find.text('Abrir ticket'), 300,
         scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Abrir ticket (simulado)'));
+    await tester.tap(find.text('Abrir ticket'));
     await tester.pumpAndSettle();
     expect(find.textContaining('GALAXY-TKT-'), findsOneWidget);
   });

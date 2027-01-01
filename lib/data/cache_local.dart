@@ -44,14 +44,14 @@ class CacheLocal {
   // Só a escolha, nunca biometria nem senha do aparelho.
   String desbloqueio = '';
 
-  // Órbita Segura (simulada): preferência local, SEM coletar nome real
+  // Órbita Segura: preferência local, SEM coletar nome real
   // de rede Wi-Fi (SSID). Só a escolha do cliente neste aparelho.
   bool orbitaSeguraAtiva = false;
   bool wifiCasaConfiavel = false;
   bool agoraNoWifiConfiavel = true;
   double limitePixForaDeCasa = 200;
   double tetoBoletoForaDeCasa = 500;
-  // Limite por transação do Pix por aproximação (simulado).
+  // Limite por transação do Pix por aproximação.
   double limitePixAproximacao = 500;
 
   // Pix agendado/automático SIMULADOS, só neste aparelho, dados
