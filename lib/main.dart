@@ -9,6 +9,7 @@ import 'data/cache_local.dart';
 import 'data/conta.dart';
 import 'ui/animacao.dart';
 import 'ui/estado_app.dart';
+import 'ui/privacidade_seguranca.dart';
 import 'ui/tema.dart';
 
 export 'core/validacao.dart';
@@ -864,6 +865,18 @@ class _CadastroPageState extends State<CadastroPage> {
         ),
         actions: [
           TextButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                abrirPrivacidade(context);
+              },
+              child: const Text('Privacidade')),
+          TextButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                abrirSeguranca(context);
+              },
+              child: const Text('Segurança')),
+          TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
               child: const Text('Entendi')),
         ],
@@ -1513,6 +1526,26 @@ class _CadastroPageState extends State<CadastroPage> {
                                   style: TextStyle(color: suaveClaro)),
                             ),
                           ),
+                          const SizedBox(height: 8),
+                          Wrap(spacing: 8, children: [
+                            TextButton.icon(
+                              onPressed: () => abrirPrivacidade(context),
+                              icon: const Icon(Icons.privacy_tip_outlined,
+                                  size: 19),
+                              label: const Text('Ler a política de privacidade'),
+                              style: TextButton.styleFrom(
+                                  foregroundColor: azulBotao,
+                                  minimumSize: const Size(48, 48)),
+                            ),
+                            TextButton.icon(
+                              onPressed: () => abrirSeguranca(context),
+                              icon: const Icon(Icons.shield_outlined, size: 19),
+                              label: const Text('Ler os termos de segurança'),
+                              style: TextButton.styleFrom(
+                                  foregroundColor: azulBotao,
+                                  minimumSize: const Size(48, 48)),
+                            ),
+                          ]),
                         ],
                         if (etapa == 6) ...[
                           Container(
@@ -3549,6 +3582,14 @@ class AjudaTab extends StatelessWidget {
       'Bloqueia os cartões na aba Cartão, troca tua senha e chama o robozinho pra falar com uma pessoa. Nunca passa senha ou código pra ninguém.'
     ),
     (
+      'Quais dados vocês guardam de mim?',
+      'No protótipo, nenhum dado real: CPF, senha e cartão são fictícios e ficam só no teu aparelho. Lista de espera guarda só nome, WhatsApp ou e-mail, profissão e indicação opcional. Detalhe completo em “Política de privacidade” aqui na Ajuda.'
+    ),
+    (
+      'Vocês pedem senha ou código no chat?',
+      'Nunca. Nem o robozinho. Se alguém pedir senha, código, CPF completo ou número de cartão em nome do Galaxy Pay, é golpe. Lê os “Termos de segurança” aqui na Ajuda.'
+    ),
+    (
       'Login e desbloqueio são seguros?',
       'Login é CPF + tua senha. Se quiser, liga biometria ou senha do telefone em Início > Desbloqueio do aparelho. Nunca pedimos senha ou código fora do app.'
     ),
@@ -3568,6 +3609,38 @@ class AjudaTab extends StatelessWidget {
               'Perguntas frequentes primeiro. Não achou? Chama o robozinho aqui embaixo.',
               style: TextStyle(color: suave, fontSize: 16, height: 1.4)),
           const SizedBox(height: 20),
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            decoration: BoxDecoration(
+                color: superficie,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: CoresGalaxy.borda)),
+            child: Column(children: [
+              ListTile(
+                leading: const Icon(Icons.privacy_tip_outlined, color: ciano),
+                title: const Text('Política de privacidade',
+                    style:
+                        TextStyle(color: texto, fontWeight: FontWeight.w600)),
+                subtitle: const Text(
+                    'O que a gente coleta (quase nada hoje), teus direitos e contato oficial.',
+                    style: TextStyle(color: suave, height: 1.4)),
+                trailing: const Icon(Icons.chevron_right, color: suave),
+                onTap: () => abrirPrivacidade(context),
+              ),
+              const Divider(color: CoresGalaxy.borda, height: 1),
+              ListTile(
+                leading: const Icon(Icons.shield_outlined, color: dourado),
+                title: const Text('Termos de segurança',
+                    style:
+                        TextStyle(color: texto, fontWeight: FontWeight.w600)),
+                subtitle: const Text(
+                    'Nunca pedimos senha ou código. Como se proteger de golpe.',
+                    style: TextStyle(color: suave, height: 1.4)),
+                trailing: const Icon(Icons.chevron_right, color: suave),
+                onTap: () => abrirSeguranca(context),
+              ),
+            ]),
+          ),
           for (final (pergunta, resposta) in faqs)
             Container(
               margin: const EdgeInsets.only(bottom: 10),
@@ -3695,6 +3768,17 @@ class _BotAssistenteState extends State<BotAssistente> {
       setState(() => mensagens.add((bot: false, texto: q)));
       _humano();
       return;
+    } else if (lower.contains('privacidade') ||
+        lower.contains('meus dados') ||
+        lower.contains('lgpd') ||
+        lower.contains('apagar') ||
+        lower.contains('excluir')) {
+      resposta = PrivacidadeSeguranca.respostaBotPrivacidade;
+    } else if (lower.contains('segurança') ||
+        lower.contains('seguranca') ||
+        lower.contains('golpe') ||
+        lower.contains('fraude')) {
+      resposta = PrivacidadeSeguranca.respostaBotSeguranca;
     } else if (lower.contains('virtual')) {
       resposta =
           'Cartão virtual: aba Cartão > “Criar cartão virtual” > liga “Ativar pra compras simuladas”. Depois testa em “Fazer compra simulada” e confere no extrato.';
@@ -3806,6 +3890,8 @@ class _BotAssistenteState extends State<BotAssistente> {
               'Como crio o cartão virtual?',
               'Como peço o cartão físico?',
               'Como bloqueio o cartão?',
+              'Quais dados vocês guardam de mim? Privacidade',
+              'Termos de segurança',
               'Quero falar com uma pessoa'
             ])
               Padding(

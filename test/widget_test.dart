@@ -5,6 +5,7 @@ import 'package:galaxy_pay/data/cache_local.dart';
 import 'package:galaxy_pay/data/conta.dart';
 import 'package:galaxy_pay/data/contrato_api.dart';
 import 'package:galaxy_pay/main.dart';
+import 'package:galaxy_pay/ui/privacidade_seguranca.dart';
 
 void main() {
   test('senha: primeira maiuscula, resto minusculo, numero e simbolo', () {
@@ -196,5 +197,36 @@ void main() {
     expect(bot.resolvidasBase, 1);
     expect(bot.resolvidasIa, 1);
     expect(bot.custoEstimadoIa, greaterThan(0));
+  });
+
+  test('privacidade e seguranca honestas, sem promessa absoluta', () {
+    final priv = PrivacidadeSeguranca.privacidadeSecoes
+        .map((e) => '${e.$1} ${e.$2}')
+        .join(' ');
+    final seg = PrivacidadeSeguranca.segurancaSecoes
+        .map((e) => '${e.$1} ${e.$2}')
+        .join(' ');
+    expect(priv, contains('protótipo simulado'));
+    expect(priv, contains('não é banco licenciado'));
+    expect(priv, contains('categoriaapk71@gmail.com'));
+    expect(priv, contains('01/01/2027'));
+    expect(seg, contains('NUNCA pede tua senha'));
+    expect(seg, contains('MED'));
+    expect(PrivacidadeSeguranca.respostaBotPrivacidade,
+        contains('Ajuda > Política de privacidade'));
+    expect(PrivacidadeSeguranca.respostaBotSeguranca,
+        contains('Ajuda > Termos de segurança'));
+  });
+  testWidgets('ajuda mostra privacidade e seguranca', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: AjudaTab()));
+    await tester.pumpAndSettle();
+    expect(find.text('Política de privacidade'), findsWidgets);
+    expect(find.text('Termos de segurança'), findsWidgets);
+    await tester.tap(find.text('Política de privacidade').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Primeiro, a verdade'), findsOneWidget);
   });
 }
