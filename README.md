@@ -104,3 +104,5 @@ gradle :app:assembleDebug
 - Backend (desenho): `banco-ledger-postgres.sql` — ledger imutável,
   saldo = soma dos lançamentos, idempotência, sem CPF completo.
   Nada conectado a dinheiro real.
+
+<!-- ci -->
