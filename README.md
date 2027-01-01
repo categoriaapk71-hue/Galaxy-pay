@@ -94,3 +94,13 @@ gradle :app:assembleDebug
 - `:feature-pix` — Pix, depositar/receber, comprovante texto+PNG
 - `:feature-cards` — cartão pré-pago, compra sem fatura, limite Room
 - `:feature-home` — home, extrato clicável, biometria, ViewModel StateFlow
+
+## Offline-first e segurança local
+
+- Room cifrado com SQLCipher; chave aleatória protegida pelo Android
+  Keystore, sem senha hardcoded.
+- SDUI offline-first: home lê o cache do Room, pull-to-refresh
+  sincroniza via Retrofit e grava no cache; sem rede, usa o cache.
+- Backend (desenho): `banco-ledger-postgres.sql` — ledger imutável,
+  saldo = soma dos lançamentos, idempotência, sem CPF completo.
+  Nada conectado a dinheiro real.

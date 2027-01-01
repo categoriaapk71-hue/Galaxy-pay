@@ -48,6 +48,19 @@ class HomeViewModel @javax.inject.Inject constructor(
                     }
                 }
             }
+            launch {
+                // Offline-first: banner do cache aparece na hora.
+                sduiRepository.observeCachedHome().collect { cached ->
+                    if (cached != null) {
+                        _uiState.update {
+                            it.copy(
+                                sduiBannerTitle = cached.bannerTitle,
+                                sduiBannerText = cached.bannerText
+                            )
+                        }
+                    }
+                }
+            }
             dao.observeAll().collect { entities ->
                 val txs = entities.map { it.toModel() }
                 val startOfDay = java.util.Calendar.getInstance().apply {
@@ -260,7 +273,7 @@ class HomeViewModel @javax.inject.Inject constructor(
         if (_uiState.value.sduiRefreshing) return
         _uiState.update { it.copy(sduiRefreshing = true, sduiAlert = null) }
         viewModelScope.launch {
-            when (val result = sduiRepository.refreshHome()) {
+            when (val result = sduiRepository.syncHome()) {
                 is NetworkResult.Success -> _uiState.update {
                     it.copy(
                         sduiBannerTitle = result.data.bannerTitle,

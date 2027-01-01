@@ -84,6 +84,28 @@ interface TransactionDao {
     suspend fun insertAll(txs: List<TransactionEntity>)
 }
 
+/** Cache offline do SDUI da home (offline-first). */
+@Entity(tableName = "sdui_cache")
+data class SduiCacheEntity(
+    @PrimaryKey val id: Int = 1,
+    val bannerTitle: String,
+    val bannerText: String,
+    val updatedAt: String,
+    val fetchedAtMillis: Long
+)
+
+@Dao
+interface SduiCacheDao {
+    @Query("SELECT * FROM sdui_cache WHERE id = 1")
+    fun observe(): Flow<SduiCacheEntity?>
+
+    @Query("SELECT * FROM sdui_cache WHERE id = 1")
+    suspend fun get(): SduiCacheEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun put(cache: SduiCacheEntity)
+}
+
 /** Configurações salvas no Room: limite do cartão e cartão virtual. */
 @Entity(tableName = "settings")
 data class SettingEntity(
@@ -101,13 +123,14 @@ interface SettingDao {
 }
 
 @Database(
-    entities = [TransactionEntity::class, SettingEntity::class],
-    version = 1,
+    entities = [TransactionEntity::class, SettingEntity::class, SduiCacheEntity::class],
+    version = 2,
     exportSchema = false
 )
 abstract class GalaxyDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
     abstract fun settingDao(): SettingDao
+    abstract fun sduiCacheDao(): SduiCacheDao
 
     companion object {
         @Volatile
@@ -119,7 +142,17 @@ abstract class GalaxyDatabase : RoomDatabase() {
                     context.applicationContext,
                     GalaxyDatabase::class.java,
                     "galaxy_pay_simulacao.db"
-                ).build().also { instance = it }
+                )
+                    // SQLCipher: banco cifrado, chave aleatória
+                    // protegida pelo Android Keystore (sem senha fixa).
+                    .openHelperFactory(
+                        net.zetetic.database.sqlcipher.SupportOpenHelperFactory(
+                            DatabaseKeyManager.passphrase(context)
+                        )
+                    )
+                    // Simulação: troca de schema recria o banco local.
+                    .fallbackToDestructiveMigration()
+                    .build().also { instance = it }
             }
     }
 }
