@@ -1,4 +1,10 @@
 // Data: modelo da conta do cliente (protótipo simulado, só na memória).
+// Estado reativo: Conta é ChangeNotifier — toda operação que mexe em
+// saldo/cofrinho/cartão avisa quem escuta (home, extrato) e a tela
+// atualiza sozinha, sem setState espalhado. Equivalente Flutter do
+// StateFlow: fonte única de verdade, UI só observa.
+import 'package:flutter/foundation.dart';
+
 import 'pix_chave.dart';
 /// CPF/CNPJ sempre mascarado no comprovante, nunca completo.
 String mascararDoc(String? v) {
@@ -74,7 +80,7 @@ class Movimento {
       ].join('\n');
 }
 
-class Conta {
+class Conta extends ChangeNotifier {
   String nome = '';
   String usuario = '';
   String senhaHash = '';
@@ -195,6 +201,7 @@ class Conta {
                     ? destinatarioInstManual!.trim()
                     : 'Instituição do destinatário (confirmada na chave)')));
     _concluirChave(chaveIdempotencia, valor);
+    notifyListeners();
     return true;
   }
 
@@ -215,6 +222,7 @@ class Conta {
             destinatarioInst:
                 'Banco / instituição recebedora do boleto'));
     _concluirChave(chaveIdempotencia, valor);
+    notifyListeners();
     return true;
   }
 
@@ -234,6 +242,7 @@ class Conta {
             pagadorInst: deposito
                 ? 'Instituição de origem do Pix'
                 : 'Instituição do pagador'));
+    notifyListeners();
     return true;
   }
 
@@ -251,6 +260,7 @@ class Conta {
             destinatarioInst: operadora));
     notificacoes.insert(0, 'Recarga de ${reais(valor)} confirmada.');
     _concluirChave(chaveIdempotencia, valor);
+    notifyListeners();
     return true;
   }
 
@@ -264,6 +274,7 @@ class Conta {
             categoria: 'Cofrinho',
             chave: 'Cofrinho Galaxy',
             destinatarioNome: 'Cofrinho Galaxy de $_meuNome'));
+    notifyListeners();
     return true;
   }
 
@@ -277,6 +288,7 @@ class Conta {
             categoria: 'Cofrinho',
             chave: 'Cofrinho Galaxy',
             pagadorNome: 'Cofrinho Galaxy de $_meuNome'));
+    notifyListeners();
     return true;
   }
 
@@ -294,6 +306,7 @@ class Conta {
             destinatarioNome: loja,
             destinatarioDoc: mascararDoc(''),
             destinatarioInst: 'Instituição do estabelecimento'));
+    notifyListeners();
     return true;
   }
 
@@ -301,16 +314,19 @@ class Conta {
     virtualCriado = true;
     virtualAtivo = false;
     virtualBloqueado = false;
+    notifyListeners();
   }
 
   void pedirFisico() {
     fisicoPedido = true;
     fisicoStatus = 'A caminho';
+    notifyListeners();
   }
 
   bool aumentarLimite() {
     if (limiteDiario >= 10000) return false;
     limiteDiario = (limiteDiario + 1000).clamp(0, 10000).toDouble();
+    notifyListeners();
     return true;
   }
 }

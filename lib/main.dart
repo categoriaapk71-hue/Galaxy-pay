@@ -13,6 +13,7 @@ import 'ui/cartao_detalhe.dart';
 import 'ui/central_protecao.dart';
 import 'ui/conhecer_galaxy.dart';
 import 'ui/estado_app.dart';
+import 'ui/home_sdui.dart';
 import 'ui/pix_modalidades.dart';
 import 'ui/privacidade_seguranca.dart';
 import 'ui/tema.dart';
@@ -2410,15 +2411,20 @@ class _InicioTabState extends State<InicioTab> {
                 child: const Text('Extrato ›')),
           ]),
           Row(children: [
-            Semantics(
-              label: mostrarSaldo ? 'Saldo da conta' : 'Saldo oculto',
-              child: Text(
-                  mostrarSaldo ? reais(conta.saldoSimulado) : 'R\$ ••••••',
-                  style: const TextStyle(
-                      fontSize: 34,
-                      height: 1.1,
-                      fontWeight: FontWeight.bold,
-                      color: texto)),
+            // Saldo reativo: Conta avisa (ChangeNotifier) e o valor
+            // atualiza sozinho depois de Pix/cofrinho/compra.
+            ListenableBuilder(
+              listenable: conta,
+              builder: (context, _) => Semantics(
+                label: mostrarSaldo ? 'Saldo da conta' : 'Saldo oculto',
+                child: Text(
+                    mostrarSaldo ? reais(conta.saldoSimulado) : 'R\$ ••••••',
+                    style: const TextStyle(
+                        fontSize: 34,
+                        height: 1.1,
+                        fontWeight: FontWeight.bold,
+                        color: texto)),
+              ),
             ),
             IconButton(
               tooltip: mostrarSaldo ? 'Ocultar saldo' : 'Mostrar saldo',
@@ -2432,6 +2438,17 @@ class _InicioTabState extends State<InicioTab> {
           ]),
           const SizedBox(height: 20),
           _atalhosCirculares(),
+          const SizedBox(height: 16),
+          // Seções SDUI da home (JSON local simulado; no produto
+          // real o servidor manda e a home muda sem APK novo).
+          SecoesSduiHome(aoTocarAcao: {
+            'abrir_pix': () => _acaoSimulada(context, 'Pix'),
+            'abrir_cobrar_qr': () => _acaoSimulada(context, 'Cobrar QR'),
+            'abrir_cofrinho': _cofrinho,
+            'abrir_cartao': () => widget.irPara(2),
+            'abrir_ajuda': () => widget.irPara(3),
+            'abrir_seguranca': _opcoes,
+          }),
           const SizedBox(height: 8),
           // Botão Meus cartões.
           SizedBox(

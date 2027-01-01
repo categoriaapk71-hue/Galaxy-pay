@@ -16,6 +16,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../core/seguranca_app.dart';
+
 class ApiException implements Exception {
   ApiException(this.mensagem, {this.statusCode, this.degradado = false});
   final String mensagem;
@@ -47,6 +49,21 @@ class ApiClient {
       Uri uri, String metodo, Map<String, dynamic>? corpoJson,
       {String? chaveIdempotencia}) async {
     final client = HttpClient()..connectionTimeout = timeout;
+    // Certificate pinning preparado (core/seguranca_app.dart): sem
+    // pin configurado, certificado inválido é recusado sempre (TLS
+    // normal do sistema). Com pin pro host, este callback só aceita
+    // o certificado fixado quando a cadeia falha. A trava completa
+    // contra proxy com CA instalada no aparelho é montar o
+    // HttpClient com SecurityContext só com o certificado do
+    // servidor Galaxy Pay — entra junto com o servidor real, que
+    // ainda não existe; nenhum fingerprint foi inventado.
+    client.badCertificateCallback = (cert, host, port) {
+      if (!ConfigSeguranca.pinningAtivado) return false;
+      final sha1 = cert.sha1
+          .map((b) => b.toRadixString(16).padLeft(2, '0'))
+          .join();
+      return certificadoAceito(host, sha1);
+    };
     try {
       final req = metodo == 'GET'
           ? await client.getUrl(uri).timeout(timeout)

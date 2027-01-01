@@ -1,3 +1,16 @@
+// Galaxy Pay — build de release blindado:
+// - R8 (minify + shrinkResources) renomeia/remove código morto.
+// - Assinatura v2/v3 ligada: alterou 1 bit, assinatura invalida.
+// - AAB com splits: Play entrega só ABI/densidade/idioma do aparelho.
+// - Chave de release: lida de key.properties (arquivo local/CI,
+//   NUNCA no repositório). Sem ele, assina com a chave de teste
+//   (debug) só pra instalar direto no aparelho do Kleyson.
+def keystorePropertiesFile = rootProject.file("key.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
 plugins {
     id "com.android.application"
     id "kotlin-android"
@@ -30,12 +43,35 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                keyAlias = keystoreProperties['keyAlias']
+                keyPassword = keystoreProperties['keyPassword']
+                storeFile = file(keystoreProperties['storeFile'])
+                storePassword = keystoreProperties['storePassword']
+            }
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.debug
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig = keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
         }
+    }
+
+    // AAB: splits por processador, tela e idioma (Play entrega só
+    // o pedaço do aparelho). APK universal continua pro teste direto.
+    bundle {
+        language { enableSplit = true }
+        density { enableSplit = true }
+        abi { enableSplit = true }
     }
 }
 
