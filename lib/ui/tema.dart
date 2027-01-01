@@ -1,6 +1,7 @@
-// Tema central Galaxy Pay (flutter-theming-apps): cores da tela nova,
-// Material 3, fonte Sora com fallback do sistema (sem baixar fonte:
-// leve pro Moto E13 e funciona offline; se Sora não existir, usa a do aparelho).
+// Tema/marca Galaxy Pay: Sora nos títulos e números, corpo na fonte
+// do aparelho (leve pro Moto E13, offline). Português simples, sem
+// promessa de ganho e sem dizer que é banco licenciado. Assinaturas:
+// órbita, TON 618, Galaxy Coin e o slogan "Teu dinheiro, tua órbita.".
 import 'package:flutter/material.dart';
 
 abstract final class CoresGalaxy {
@@ -28,8 +29,8 @@ abstract final class CoresGalaxy {
   static const hero3 = Color(0xFF173A9E);
 }
 
-const fonteGalaxy = 'Manrope';
-const fonteTitulo = 'Outfit';
+const fonteGalaxy = 'Roboto'; // corpo: fonte do aparelho
+const fonteTitulo = 'Sora'; // títulos e números
 const fontesFallback = ['Roboto', 'sans-serif'];
 
 ThemeData temaGalaxyEscuro() {
@@ -43,12 +44,23 @@ ThemeData temaGalaxyEscuro() {
       onSurface: CoresGalaxy.texto,
       error: CoresGalaxy.erro,
     ),
-    textTheme: base.textTheme.apply(
-      fontFamily: fonteGalaxy,
-      fontFamilyFallback: fontesFallback,
-      bodyColor: CoresGalaxy.texto,
-      displayColor: CoresGalaxy.texto,
-    ),
+    textTheme: base.textTheme
+        .apply(
+          fontFamily: fonteGalaxy,
+          fontFamilyFallback: fontesFallback,
+          bodyColor: CoresGalaxy.texto,
+          displayColor: CoresGalaxy.texto,
+        )
+        .copyWith(
+          displayLarge: base.textTheme.displayLarge
+              ?.copyWith(fontFamily: fonteTitulo, fontFamilyFallback: fontesFallback),
+          headlineLarge: base.textTheme.headlineLarge
+              ?.copyWith(fontFamily: fonteTitulo, fontFamilyFallback: fontesFallback),
+          headlineMedium: base.textTheme.headlineMedium
+              ?.copyWith(fontFamily: fonteTitulo, fontFamilyFallback: fontesFallback),
+          titleLarge: base.textTheme.titleLarge
+              ?.copyWith(fontFamily: fonteTitulo, fontFamilyFallback: fontesFallback),
+        ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: CoresGalaxy.superficie,

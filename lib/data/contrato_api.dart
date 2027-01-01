@@ -148,6 +148,9 @@ class UltimaCopia {
       log.add('${DateTime.now().toIso8601String()} ${ErroPadrao.sanitizar(evento)}');
 }
 
+/// Marca no bot/servidor/app: português simples, sem promessa de
+/// ganho, sem dizer que é banco licenciado; assinaturas órbita,
+/// TON 618, Galaxy Coin e slogan "Teu dinheiro, tua órbita.".
 /// Bot: FAQ Pix/cartão/limite da base oficial grátis primeiro; IA
 /// (Claude API preparada no servidor, ainda não ligada/paga) só
 /// no não resolvido. Registra conversa: perguntas, quantas a base

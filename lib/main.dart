@@ -113,7 +113,7 @@ class Orbita extends StatelessWidget {
                   child: Text('G',
                       style: TextStyle(
                           color: Colors.white,
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Sora',
                           fontWeight: FontWeight.w900,
                           fontSize: tamanho * 0.42))),
               Transform.rotate(
@@ -2102,8 +2102,12 @@ class _CartaoVisual extends StatelessWidget {
                             color: dourado,
                             fontWeight: FontWeight.bold)),
                     const SizedBox(height: 4),
-                    const Text('•••• 0000 • cartão simulado',
-                        style: TextStyle(color: texto)),
+                    Text(
+                        estilo == 'Órbita'
+                            ? '•••• 6180 • TON 618 • cartão simulado'
+                            : '•••• 0000 • cartão simulado',
+                        style: const TextStyle(
+                            color: texto, fontFamily: 'Sora')),
                     if (nome.isNotEmpty)
                       Text(nome.toUpperCase(),
                           style: const TextStyle(color: suave, fontSize: 13)),
