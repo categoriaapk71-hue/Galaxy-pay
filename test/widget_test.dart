@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:galaxy_pay/data/api_client.dart';
+import 'package:galaxy_pay/data/cache_local.dart';
 import 'package:galaxy_pay/main.dart';
 
 void main() {
@@ -39,5 +41,47 @@ void main() {
     expect(find.text('Gerar CPF de teste'), findsOneWidget);
     expect(find.text('Criar conta grátis'), findsOneWidget);
     expect(find.text('Já tenho conta'), findsOneWidget);
+  });
+  test('cache de CEP despeja o mais antigo e nunca passa do limite', () {
+    final cache = CacheCep(maximo: 2);
+    cache.guardar('1', 'a');
+    cache.guardar('2', 'b');
+    expect(cache.buscar('1'), 'a');
+    cache.guardar('3', 'c');
+    expect(cache.buscar('2'), isNull);
+    expect(cache.buscar('3'), 'c');
+  });
+  testWidgets('cadastro em tela pequena nao estoura e avanca com CPF gerado',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: CadastroPage()));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(find.text('Gerar CPF de teste'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'Maria Teste');
+    await tester.enterText(find.byType(TextFormField).at(1), 'MARIA.Teste');
+    await tester.tap(find.text('Gerar CPF de teste'));
+    await tester.pump();
+    await tester.scrollUntilVisible(find.text('Continuar'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continuar'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Etapa 2 de 5'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  test('EnderecoCep fromJson monta resumo e tolera campo faltando', () {
+    final e = EnderecoCep.fromJson({
+      'logradouro': 'Rua A',
+      'bairro': 'Centro',
+      'localidade': 'Rio',
+      'uf': 'RJ'
+    });
+    expect(e.resumo, 'Rua A, Centro — Rio/RJ');
+    expect(EnderecoCep.fromJson({}).resumo, '');
   });
 }

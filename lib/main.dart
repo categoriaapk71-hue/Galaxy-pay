@@ -1,101 +1,51 @@
-import 'dart:convert';
-import 'dart:io';
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'core/validacao.dart';
+import 'data/api_client.dart';
+import 'data/cache_local.dart';
+import 'data/conta.dart';
+import 'ui/animacao.dart';
+import 'ui/estado_app.dart';
+import 'ui/tema.dart';
+
+export 'core/validacao.dart';
+
 // Tokens Galaxy Pay (visual-design-foundations: grade 8pt, escala tipográfica)
-const fundo = Color(0xFF050914);
-const superficie = Color(0xFF0D1730);
-const superficie2 = Color(0xFF12203F);
-const ciano = Color(0xFF22D3EE);
-const dourado = Color(0xFFF5B544);
-const texto = Color(0xFFE8F2FF);
-const suave = Color(0xFFB7CBE8);
-const erroCor = Color(0xFFFFB4AB);
-// Cadastro (tela inicial galaxy-pay-app-base): fundo lilás + hero escuro
-const lilas = Color(0xFFE4E8FB);
-const tinta = Color(0xFF141A33);
-const suaveClaro = Color(0xFF4A5578);
-const azulBotao = Color(0xFF2F5CFF);
+const fundo = CoresGalaxy.fundoEscuro;
+const superficie = CoresGalaxy.superficie;
+const superficie2 = CoresGalaxy.superficie2;
+const ciano = CoresGalaxy.ciano;
+const dourado = CoresGalaxy.dourado;
+const texto = CoresGalaxy.texto;
+const suave = CoresGalaxy.suave;
+const erroCor = CoresGalaxy.erro;
+const lilas = CoresGalaxy.lilas;
+const tinta = CoresGalaxy.tinta;
+const suaveClaro = CoresGalaxy.suaveClaro;
+const azulBotao = CoresGalaxy.azul;
 
-bool senhaValida(String s) =>
-    s.length >= 8 &&
-    RegExp(r'[A-Za-z]').hasMatch(s) &&
-    RegExp(r'[0-9]').hasMatch(s) &&
-    RegExp(r'[^A-Za-z0-9]').hasMatch(s);
-
-bool cepValido(String s) => s.replaceAll(RegExp(r'\D'), '').length == 8;
-
-String formatarCpf(String digitos) {
-  final d = digitos.replaceAll(RegExp(r'\D'), '');
-  final b = StringBuffer();
-  for (var i = 0; i < d.length && i < 11; i++) {
-    if (i == 3 || i == 6) b.write('.');
-    if (i == 9) b.write('-');
-    b.write(d[i]);
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Moto E13 (2 GB): cache de imagem pequeno, sem estourar memória.
+  PaintingBinding.instance.imageCache.maximumSize = 50;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 10 << 20;
+  // Cache leve (CEP + estilo do cartão), sem senha/CPF. Não trava a abertura.
+  await CacheLocal.instancia.carregar();
+  if (CacheLocal.instancia.estiloCartao.isNotEmpty) {
+    conta.estiloCartao = CacheLocal.instancia.estiloCartao;
   }
-  return b.toString();
+  runApp(const GalaxyPayApp());
 }
 
-bool cpfValido(String s) {
-  final d = s.replaceAll(RegExp(r'\D'), '');
-  if (d.length != 11 || RegExp(r'^(\d)\1{10}$').hasMatch(d)) return false;
-  int dv(int ate) {
-    var soma = 0;
-    for (var i = 0; i < ate; i++) {
-      soma += int.parse(d[i]) * (ate + 1 - i);
-    }
-    final resto = soma % 11;
-    return resto < 2 ? 0 : 11 - resto;
-  }
-
-  return dv(9) == int.parse(d[9]) && dv(10) == int.parse(d[10]);
+/// Rotas nomeadas do app (flutter-implementing-navigation-and-routing).
+abstract final class Rotas {
+  static const login = '/login';
+  static const cadastro = '/cadastro';
+  static const home = '/home';
+  static const ajuda = '/ajuda';
+  static const openFinance = '/open-finance';
 }
-
-// CPF fictício só pra testar a tela; nunca usar CPF de verdade no protótipo.
-String gerarCpfTeste() {
-  final r = Random();
-  String base;
-  do {
-    base = List.generate(9, (_) => r.nextInt(10)).join();
-  } while (RegExp(r'^(\d)\1{8}$').hasMatch(base));
-  int dv(String digitos) {
-    var soma = 0;
-    for (var i = 0; i < digitos.length; i++) {
-      soma += int.parse(digitos[i]) * (digitos.length + 1 - i);
-    }
-    final resto = soma % 11;
-    return resto < 2 ? 0 : 11 - resto;
-  }
-
-  final comDv1 = '$base${dv(base)}';
-  return formatarCpf('$comDv1${dv(comDv1)}');
-}
-
-String hashSimples(String s) {
-  var h = 5381;
-  for (final c in s.codeUnits) {
-    h = ((h * 33) ^ c) & 0x7fffffff;
-  }
-  return h.toRadixString(16);
-}
-
-class Conta {
-  String nome = '';
-  String usuario = '';
-  String senhaHash = '';
-  String endereco = '';
-  String cpfTeste = '';
-  String profissao = '';
-  String estiloCartao = 'Órbita';
-  bool cartaoBloqueado = false;
-}
-
-final conta = Conta();
-
-void main() => runApp(const GalaxyPayApp());
 
 class GalaxyPayApp extends StatelessWidget {
   const GalaxyPayApp({super.key});
@@ -105,89 +55,23 @@ class GalaxyPayApp extends StatelessWidget {
       title: 'Galaxy Pay',
       debugShowCheckedModeBanner: false,
       locale: const Locale('pt', 'BR'),
-      theme: ThemeData.dark(useMaterial3: true).copyWith(
-        scaffoldBackgroundColor: fundo,
-        colorScheme: const ColorScheme.dark(
-          primary: ciano,
-          secondary: dourado,
-          surface: superficie,
-          onSurface: texto,
-          error: erroCor,
-        ),
-        textTheme: const TextTheme(
-          headlineMedium: TextStyle(
-              fontSize: 30,
-              height: 1.15,
-              fontWeight: FontWeight.bold,
-              color: texto),
-          titleLarge: TextStyle(
-              fontSize: 22,
-              height: 1.25,
-              fontWeight: FontWeight.bold,
-              color: texto),
-          titleMedium: TextStyle(
-              fontSize: 17,
-              height: 1.3,
-              fontWeight: FontWeight.w600,
-              color: texto),
-          bodyLarge: TextStyle(fontSize: 16, height: 1.5, color: texto),
-          bodyMedium: TextStyle(fontSize: 14, height: 1.45, color: suave),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: superficie,
-          labelStyle: const TextStyle(color: suave),
-          hintStyle: const TextStyle(color: Color(0xFF8FA8CC)),
-          helperStyle: const TextStyle(color: suave),
-          errorStyle: const TextStyle(color: erroCor, fontSize: 14),
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-          border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFF24365E))),
-          enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFF24365E))),
-          focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: ciano, width: 2)),
-          errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: erroCor)),
-          focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: erroCor, width: 2)),
-        ),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            backgroundColor: dourado,
-            foregroundColor: fundo,
-            minimumSize: const Size.fromHeight(56),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            textStyle:
-                const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-          ),
-        ),
-        outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: ciano,
-            minimumSize: const Size.fromHeight(56),
-            side: const BorderSide(color: ciano),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            textStyle:
-                const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-          ),
-        ),
-        navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: superficie,
-          indicatorColor: superficie2,
-          labelTextStyle: WidgetStateProperty.all(
-              const TextStyle(fontSize: 13, color: texto)),
-        ),
-      ),
-      home: const LoginPage(),
+      theme: temaGalaxyEscuro(),
+      initialRoute: Rotas.login,
+      onGenerateRoute: (settings) {
+        final pagina = switch (settings.name) {
+          Rotas.cadastro => const CadastroPage(),
+          // Guarda: home/ajuda só com conta de teste criada/entrado.
+          Rotas.home =>
+            conta.usuario.isEmpty ? const LoginPage() : const ShellPage(),
+          Rotas.ajuda => conta.usuario.isEmpty
+              ? const LoginPage()
+              : const ShellPage(abaInicial: 2),
+          Rotas.openFinance =>
+            conta.usuario.isEmpty ? const LoginPage() : const OpenFinancePage(),
+          _ => const LoginPage(),
+        };
+        return rotaAnimada(pagina, settings: settings);
+      },
     );
   }
 }
@@ -314,7 +198,7 @@ InputDecoration _decClaro(String label,
     labelStyle: const TextStyle(color: suaveClaro),
     floatingLabelStyle:
         const TextStyle(color: azulBotao, fontWeight: FontWeight.w600),
-    hintStyle: const TextStyle(color: Color(0xFF8A94B8)),
+    hintStyle: const TextStyle(color: Color(0xFF6B7699)),
     helperStyle: const TextStyle(color: suaveClaro),
     errorStyle: const TextStyle(color: Color(0xFFB3261E), fontSize: 14),
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
@@ -335,13 +219,15 @@ class CampoSenha extends StatefulWidget {
       this.helper,
       this.autofill,
       this.onChanged,
-      this.claro = false});
+      this.claro = false,
+      this.validator});
   final TextEditingController controller;
   final String label;
   final String? helper;
   final List<String>? autofill;
   final ValueChanged<String>? onChanged;
   final bool claro;
+  final FormFieldValidator<String>? validator;
   @override
   State<CampoSenha> createState() => _CampoSenhaState();
 }
@@ -349,8 +235,9 @@ class CampoSenha extends StatefulWidget {
 class _CampoSenhaState extends State<CampoSenha> {
   bool mostrar = false;
   @override
-  Widget build(BuildContext context) => TextField(
+  Widget build(BuildContext context) => TextFormField(
         controller: widget.controller,
+        validator: widget.validator,
         obscureText: !mostrar,
         style:
             widget.claro ? const TextStyle(color: tinta, fontSize: 16) : null,
@@ -388,6 +275,13 @@ class _LoginPageState extends State<LoginPage> {
   String? erro;
   bool entrando = false;
 
+  @override
+  void dispose() {
+    usuario.dispose();
+    senha.dispose();
+    super.dispose();
+  }
+
   Future<void> entrar() async {
     FocusScope.of(context).unfocus();
     if (usuario.text.trim().length < 3) {
@@ -414,12 +308,10 @@ class _LoginPageState extends State<LoginPage> {
     await Future<void>.delayed(const Duration(milliseconds: 350));
     if (!mounted) return;
     if (conta.usuario.isEmpty) {
-      conta.usuario = usuario.text.trim();
-      conta.senhaHash = hashSimples(senha.text);
+      estadoApp.entrarTeste(
+          usuario: usuario.text.trim(), senhaHash: hashSimples(senha.text));
     }
-    if (conta.nome.isEmpty) conta.nome = usuario.text.trim();
-    Navigator.of(context)
-        .pushReplacement(MaterialPageRoute(builder: (_) => const ShellPage()));
+    Navigator.of(context).pushReplacementNamed(Rotas.home);
   }
 
   @override
@@ -466,8 +358,7 @@ class _LoginPageState extends State<LoginPage> {
                     style: TextStyle(color: suave))),
             const SizedBox(height: 8),
             OutlinedButton(
-              onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const CadastroPage())),
+              onPressed: () => Navigator.of(context).pushNamed(Rotas.cadastro),
               child: const Text('Criar conta de teste'),
             ),
             const SizedBox(height: 24),
@@ -492,6 +383,9 @@ class CadastroPage extends StatefulWidget {
 }
 
 class _CadastroPageState extends State<CadastroPage> {
+  // flutter-building-forms: chave única no State, nunca no build.
+  final _formKey = GlobalKey<FormState>();
+  bool _tentouEnviar = false;
   int etapa = 0;
   final nome = TextEditingController();
   final usuario = TextEditingController();
@@ -520,6 +414,23 @@ class _CadastroPageState extends State<CadastroPage> {
     'Conta pra gente como você trabalha. Indicação é opcional.',
     'Escolhe o estilo, confere tudo e entra.',
   ];
+  @override
+  void dispose() {
+    for (final c in [
+      nome,
+      usuario,
+      cpf,
+      senha,
+      cep,
+      numero,
+      complemento,
+      indicacao
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
   static const profissoes = [
     'Mototáxi',
     'Motoboy',
@@ -534,48 +445,56 @@ class _CadastroPageState extends State<CadastroPage> {
       setState(() => erro = 'Digite um CEP com 8 números.');
       return;
     }
+    final emCache = CacheLocal.instancia.cep.buscar(digitos);
+    if (emCache != null) {
+      setState(() {
+        enderecoBuscado = emCache;
+        erro = null;
+      });
+      return;
+    }
     setState(() {
       buscando = true;
       erro = null;
     });
     try {
-      final client = HttpClient()
-        ..connectionTimeout = const Duration(seconds: 8);
-      final req = await client
-          .getUrl(Uri.parse('https://viacep.com.br/ws/$digitos/json/'));
-      final resp = await req.close().timeout(const Duration(seconds: 8));
-      final body = await resp.transform(utf8.decoder).join();
-      client.close();
+      final endereco = await ViaCepService().buscar(digitos);
       if (!mounted) return;
-      final dados = jsonDecode(body) as Map<String, dynamic>;
-      if (dados['erro'] != null) {
+      if (endereco == null) {
         setState(() {
           erro = 'CEP não encontrado. Confere os números e tenta de novo.';
           enderecoBuscado = '';
         });
       } else {
-        final partes = [dados['logradouro'], dados['bairro']]
-            .where((e) => e != null && '$e'.trim().isNotEmpty)
-            .join(', ');
-        final cidade = '${dados['localidade'] ?? ''}/${dados['uf'] ?? ''}';
-        setState(() =>
-            enderecoBuscado = partes.isEmpty ? cidade : '$partes — $cidade');
+        CacheLocal.instancia.cep.guardar(digitos, endereco.resumo);
+        CacheLocal.instancia.salvar();
+        setState(() => enderecoBuscado = endereco.resumo);
       }
     } catch (_) {
       if (!mounted) return;
       setState(() {
         erro =
-            'Não deu pra buscar o CEP agora (internet?). Toca em buscar de novo ou continua com endereço a confirmar.';
+            'Sem internet pra buscar o CEP agora. Confere a conexão e toca em buscar de novo, ou continua com endereço a confirmar.';
         enderecoBuscado = 'Endereço a confirmar';
       });
     } finally {
-      if (mounted) setState(() => buscando = false);
+      if (mounted) {
+        setState(() => buscando = false);
+      }
     }
   }
 
   void continuar() {
     FocusScope.of(context).unfocus();
-    setState(() => erro = null);
+    setState(() {
+      erro = null;
+      _tentouEnviar = true;
+    });
+    if (!(_formKey.currentState?.validate() ?? true)) {
+      setState(() =>
+          erro = 'Confere os campos marcados em vermelho e tenta de novo.');
+      return;
+    }
     if (etapa == 0) {
       if (nome.text.trim().split(RegExp(r'\s+')).length < 2 ||
           nome.text.trim().length < 5) {
@@ -625,8 +544,7 @@ class _CadastroPageState extends State<CadastroPage> {
       conta.endereco =
           '$enderecoBuscado, nº ${numero.text.trim()} ${complemento.text.trim()}'
               .trim();
-      Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const ShellPage()));
+      Navigator.of(context).pushReplacementNamed(Rotas.home);
     }
   }
 
@@ -639,8 +557,7 @@ class _CadastroPageState extends State<CadastroPage> {
     } else if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     } else {
-      Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const LoginPage()));
+      Navigator.of(context).pushReplacementNamed(Rotas.login);
     }
   }
 
@@ -682,315 +599,418 @@ class _CadastroPageState extends State<CadastroPage> {
   @override
   Widget build(BuildContext context) {
     final s = senha.text;
-    return Scaffold(
-      backgroundColor: lilas,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (etapa == 0) ...[
-              _heroCadastro(),
-              const SizedBox(height: 16),
-              _bannerPrototipo(),
-              const SizedBox(height: 16),
-              _seletorConta(),
-            ] else
-              Row(children: [
-                IconButton(
-                  tooltip: 'Voltar',
-                  icon: const Icon(Icons.arrow_back, color: tinta),
-                  onPressed: voltar,
-                ),
-                const Orbita(tamanho: 36),
-                const SizedBox(width: 8),
-                const Text.rich(TextSpan(children: [
-                  TextSpan(
-                      text: 'Galaxy',
-                      style: TextStyle(
-                          color: tinta,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 19)),
-                  TextSpan(
-                      text: ' Pay',
-                      style: TextStyle(
-                          color: Color(0xFF0E7FD8),
-                          fontWeight: FontWeight.w800,
-                          fontSize: 19)),
-                ])),
-                const Spacer(),
-                _botaoAjuda(claro: true),
-              ]),
-            const SizedBox(height: 20),
-            _progresso(),
-            const SizedBox(height: 8),
-            Text(
-              'Etapa ${etapa + 1} de 5 — ${titulos[etapa]}',
-              style: const TextStyle(
-                  color: tinta, fontWeight: FontWeight.w800, fontSize: 17),
-            ),
-            const SizedBox(height: 4),
-            Text(subtitulos[etapa],
-                style: const TextStyle(
-                    color: suaveClaro, fontSize: 15, height: 1.4)),
-            const SizedBox(height: 20),
-            if (etapa == 0) ...[
-              TextField(
-                controller: nome,
-                style: const TextStyle(color: tinta, fontSize: 16),
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
-                decoration: _decClaro('Nome completo',
-                    hint: 'Ex.: Maria da Silva (fictício)',
-                    icon: Icons.badge_outlined),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: usuario,
-                style: const TextStyle(color: tinta, fontSize: 16),
-                textInputAction: TextInputAction.next,
-                inputFormatters: [_MinusculasFormatter()],
-                decoration: _decClaro('Usuário',
-                    hint: 'ex.: maria.teste',
-                    helper: 'Só letras minúsculas, números, ponto e underline.',
-                    icon: Icons.alternate_email),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: cpf,
-                style: const TextStyle(color: tinta, fontSize: 16),
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
-                inputFormatters: [_CpfFormatter()],
-                decoration: _decClaro('CPF (de teste)',
-                    hint: '000.000.000-00',
-                    helper: 'Não digite seu CPF de verdade neste protótipo.',
-                    icon: Icons.credit_card_outlined),
-              ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: () => setState(() {
-                    cpf.text = gerarCpfTeste();
-                    erro = null;
-                  }),
-                  icon: const Icon(Icons.casino_outlined, size: 19),
-                  label: const Text('Gerar CPF de teste'),
-                  style: TextButton.styleFrom(
-                      foregroundColor: azulBotao,
-                      minimumSize: const Size(48, 48)),
-                ),
-              ),
-            ],
-            if (etapa == 1) ...[
-              _bannerPrototipo(),
-              const SizedBox(height: 20),
-              CampoSenha(
-                controller: senha,
-                label: 'Crie uma senha de teste',
-                claro: true,
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: 16),
-              regraSenha('Pelo menos 8 caracteres', s.length >= 8),
-              regraSenha(
-                  'Uma letra e um número',
-                  RegExp(r'[A-Za-z]').hasMatch(s) &&
-                      RegExp(r'[0-9]').hasMatch(s)),
-              regraSenha('Um símbolo, tipo ! ou @',
-                  RegExp(r'[^A-Za-z0-9]').hasMatch(s)),
-            ],
-            if (etapa == 2) ...[
-              TextField(
-                controller: cep,
-                style: const TextStyle(color: tinta, fontSize: 16),
-                keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(8),
-                  _CepFormatter()
-                ],
-                decoration: _decClaro('CEP',
-                    hint: '00000-000',
-                    helper: 'O endereço preenche sozinho.',
-                    icon: Icons.location_on_outlined),
-                onChanged: (v) {
-                  if (enderecoBuscado.isNotEmpty && !cepValido(v))
-                    setState(() => enderecoBuscado = '');
-                  if (cepValido(v) && !buscando) buscarCep();
-                },
-              ),
-              const SizedBox(height: 16),
-              if (buscando)
-                const Row(children: [
-                  SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 3, color: azulBotao)),
-                  SizedBox(width: 12),
-                  Expanded(
-                      child: Text('Buscando endereço…',
-                          style: TextStyle(color: suaveClaro))),
-                ])
-              else if (enderecoBuscado.isEmpty)
-                OutlinedButton.icon(
-                  onPressed: buscarCep,
-                  icon: const Icon(Icons.search),
-                  label: const Text('Buscar endereço pelo CEP'),
-                  style: OutlinedButton.styleFrom(
-                      foregroundColor: azulBotao,
-                      side: const BorderSide(color: azulBotao),
-                      minimumSize: const Size.fromHeight(52)),
-                ),
-              if (enderecoBuscado.isNotEmpty) ...[
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFC9D2F2))),
-                  child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+    return PopScope(
+      // Voltar do aparelho: desce uma etapa antes de sair do cadastro.
+      canPop: etapa == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) voltar();
+      },
+      child: Scaffold(
+        backgroundColor: lilas,
+        body: SafeArea(
+          // flutter-building-layouts: largura máxima legível, padding pela tela.
+          child: LayoutBuilder(
+            builder: (context, constraints) => Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: Form(
+                  key: _formKey,
+                  autovalidateMode: _tentouEnviar
+                      ? AutovalidateMode.onUserInteraction
+                      : AutovalidateMode.disabled,
+                  child: transicaoSuave(
+                    context,
+                    ListView(
+                      key: ValueKey(etapa),
+                      padding:
+                          EdgeInsets.all(constraints.maxWidth > 600 ? 24 : 16),
                       children: [
-                        const Icon(Icons.home_outlined,
-                            color: azulBotao, size: 24),
-                        const SizedBox(width: 12),
-                        Expanded(
+                        if (etapa == 0) ...[
+                          _heroCadastro(),
+                          const SizedBox(height: 16),
+                          _bannerPrototipo(),
+                          const SizedBox(height: 16),
+                          _seletorConta(),
+                        ] else
+                          Row(children: [
+                            IconButton(
+                              tooltip: 'Voltar',
+                              icon: const Icon(Icons.arrow_back, color: tinta),
+                              onPressed: voltar,
+                            ),
+                            const Orbita(tamanho: 36),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                                child: Text.rich(
+                              TextSpan(children: [
+                                TextSpan(
+                                    text: 'Galaxy',
+                                    style: TextStyle(
+                                        color: tinta,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 19)),
+                                TextSpan(
+                                    text: ' Pay',
+                                    style: TextStyle(
+                                        color: Color(0xFF0E7FD8),
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 19)),
+                              ]),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            )),
+                            const SizedBox(width: 8),
+                            _botaoAjuda(claro: true),
+                          ]),
+                        const SizedBox(height: 20),
+                        _progresso(),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Etapa ${etapa + 1} de 5 — ${titulos[etapa]}',
+                          style: const TextStyle(
+                              color: tinta,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 17),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(subtitulos[etapa],
+                            style: const TextStyle(
+                                color: suaveClaro, fontSize: 15, height: 1.4)),
+                        const SizedBox(height: 20),
+                        if (etapa == 0) ...[
+                          TextFormField(
+                            controller: nome,
+                            keyboardType: TextInputType.name,
+                            autofillHints: const [AutofillHints.name],
+                            validator: (v) => (v == null ||
+                                    v.trim().split(RegExp(r'\s+')).length < 2)
+                                ? 'Preenche nome e sobrenome fictícios.'
+                                : null,
+                            style: const TextStyle(color: tinta, fontSize: 16),
+                            textCapitalization: TextCapitalization.words,
+                            textInputAction: TextInputAction.next,
+                            decoration: _decClaro('Nome completo',
+                                hint: 'Ex.: Maria da Silva (fictício)',
+                                icon: Icons.badge_outlined),
+                          ),
+                          const SizedBox(height: 14),
+                          TextFormField(
+                            controller: usuario,
+                            autofillHints: const [AutofillHints.username],
+                            validator: (v) => (v == null || v.trim().length < 3)
+                                ? 'Usuário com pelo menos 3 letras minúsculas.'
+                                : null,
+                            style: const TextStyle(color: tinta, fontSize: 16),
+                            textInputAction: TextInputAction.next,
+                            inputFormatters: [_MinusculasFormatter()],
+                            decoration: _decClaro('Usuário',
+                                hint: 'ex.: maria.teste',
+                                helper:
+                                    'Só letras minúsculas, números, ponto e underline.',
+                                icon: Icons.alternate_email),
+                          ),
+                          const SizedBox(height: 14),
+                          TextFormField(
+                            controller: cpf,
+                            validator: (v) => cpfValido(v ?? '')
+                                ? null
+                                : 'CPF de teste inválido. Gera um fictício no botão abaixo.',
+                            onFieldSubmitted: (_) => continuar(),
+                            style: const TextStyle(color: tinta, fontSize: 16),
+                            keyboardType: TextInputType.number,
+                            textInputAction: TextInputAction.done,
+                            inputFormatters: [_CpfFormatter()],
+                            decoration: _decClaro('CPF (de teste)',
+                                hint: '000.000.000-00',
+                                helper:
+                                    'Não digite seu CPF de verdade neste protótipo.',
+                                icon: Icons.credit_card_outlined),
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              onPressed: () => setState(() {
+                                cpf.text = gerarCpfTeste();
+                                erro = null;
+                              }),
+                              icon: const Icon(Icons.casino_outlined, size: 19),
+                              label: const Text('Gerar CPF de teste'),
+                              style: TextButton.styleFrom(
+                                  foregroundColor: azulBotao,
+                                  minimumSize: const Size(48, 48)),
+                            ),
+                          ),
+                        ],
+                        if (etapa == 1) ...[
+                          _bannerPrototipo(),
+                          const SizedBox(height: 20),
+                          CampoSenha(
+                            controller: senha,
+                            validator: (v) => senhaValida(v ?? '')
+                                ? null
+                                : 'Mínimo 8 caracteres, com letra, número e símbolo.',
+                            label: 'Crie uma senha de teste',
+                            claro: true,
+                            onChanged: (_) => setState(() {}),
+                          ),
+                          const SizedBox(height: 16),
+                          regraSenha('Pelo menos 8 caracteres', s.length >= 8),
+                          regraSenha(
+                              'Uma letra e um número',
+                              RegExp(r'[A-Za-z]').hasMatch(s) &&
+                                  RegExp(r'[0-9]').hasMatch(s)),
+                          regraSenha('Um símbolo, tipo ! ou @',
+                              RegExp(r'[^A-Za-z0-9]').hasMatch(s)),
+                        ],
+                        if (etapa == 2) ...[
+                          TextFormField(
+                            controller: cep,
+                            autofillHints: const [AutofillHints.postalCode],
+                            validator: (v) => cepValido(v ?? '')
+                                ? null
+                                : 'CEP com 8 números.',
+                            style: const TextStyle(color: tinta, fontSize: 16),
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(8),
+                              _CepFormatter()
+                            ],
+                            decoration: _decClaro('CEP',
+                                hint: '00000-000',
+                                helper: 'O endereço preenche sozinho.',
+                                icon: Icons.location_on_outlined),
+                            onChanged: (v) {
+                              if (enderecoBuscado.isNotEmpty && !cepValido(v))
+                                setState(() => enderecoBuscado = '');
+                              if (cepValido(v) && !buscando) buscarCep();
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          if (buscando)
+                            const Row(children: [
+                              SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 3, color: azulBotao)),
+                              SizedBox(width: 12),
+                              Expanded(
+                                  child: Text('Buscando endereço…',
+                                      style: TextStyle(color: suaveClaro))),
+                            ])
+                          else if (enderecoBuscado.isEmpty)
+                            OutlinedButton.icon(
+                              onPressed: buscarCep,
+                              icon: const Icon(Icons.search),
+                              label: const Text('Buscar endereço pelo CEP'),
+                              style: OutlinedButton.styleFrom(
+                                  foregroundColor: azulBotao,
+                                  side: const BorderSide(color: azulBotao),
+                                  minimumSize: const Size.fromHeight(52)),
+                            ),
+                          if (enderecoBuscado.isNotEmpty) ...[
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                      color: const Color(0xFFC9D2F2))),
+                              child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Icon(Icons.home_outlined,
+                                        color: azulBotao, size: 24),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                        child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                          const Text('Endereço encontrado',
+                                              style: TextStyle(
+                                                  color: suaveClaro,
+                                                  fontSize: 13)),
+                                          const SizedBox(height: 4),
+                                          Text(enderecoBuscado,
+                                              style: const TextStyle(
+                                                  color: tinta,
+                                                  fontSize: 16,
+                                                  height: 1.4)),
+                                        ])),
+                                  ]),
+                            ),
+                            const SizedBox(height: 16),
+                            LayoutBuilder(builder: (context, c) {
+                              final campoNumero = TextFormField(
+                                controller: numero,
+                                validator: (v) =>
+                                    (v == null || v.trim().isEmpty)
+                                        ? 'Falta o número.'
+                                        : null,
+                                style:
+                                    const TextStyle(color: tinta, fontSize: 16),
+                                keyboardType: TextInputType.text,
+                                textInputAction: TextInputAction.next,
+                                decoration: _decClaro('Número *'),
+                              );
+                              final campoComplemento = TextFormField(
+                                controller: complemento,
+                                style:
+                                    const TextStyle(color: tinta, fontSize: 16),
+                                textInputAction: TextInputAction.done,
+                                decoration: _decClaro('Complemento'),
+                              );
+                              // Tela estreita/fonte grande: empilha pra não estourar.
+                              if (c.maxWidth < 340) {
+                                return Column(children: [
+                                  campoNumero,
+                                  const SizedBox(height: 14),
+                                  campoComplemento,
+                                ]);
+                              }
+                              return Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(child: campoNumero),
+                                    const SizedBox(width: 14),
+                                    Expanded(child: campoComplemento),
+                                  ]);
+                            }),
+                            const SizedBox(height: 8),
+                            const Text('* Só o número é obrigatório.',
+                                style:
+                                    TextStyle(color: suaveClaro, fontSize: 13)),
+                          ],
+                        ],
+                        if (etapa == 3) ...[
+                          const Text('Como você trabalha?',
+                              style: TextStyle(
+                                  color: tinta,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 16)),
+                          const SizedBox(height: 12),
+                          Wrap(spacing: 10, runSpacing: 10, children: [
+                            for (final p in profissoes)
+                              ChoiceChip(
+                                label: Text(p),
+                                selected: profissao == p,
+                                selectedColor: azulBotao,
+                                backgroundColor: Colors.white,
+                                side:
+                                    const BorderSide(color: Color(0xFFC9D2F2)),
+                                labelStyle: TextStyle(
+                                    color:
+                                        profissao == p ? Colors.white : tinta,
+                                    fontWeight: FontWeight.w600),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 12),
+                                onSelected: (_) =>
+                                    setState(() => profissao = p),
+                              ),
+                          ]),
+                          const SizedBox(height: 20),
+                          TextFormField(
+                            controller: indicacao,
+                            style: const TextStyle(color: tinta, fontSize: 16),
+                            textInputAction: TextInputAction.done,
+                            inputFormatters: [_MinusculasFormatter()],
+                            decoration: _decClaro(
+                                'Código de indicação (opcional)',
+                                hint: 'ex.: amigo.teste',
+                                icon: Icons.group_outlined),
+                          ),
+                        ],
+                        if (etapa == 4) ...[
+                          for (final estilo in [
+                            'Nebulosa',
+                            'Eclipse',
+                            'Órbita'
+                          ]) ...[
+                            _CartaoVisual(
+                                estilo: estilo,
+                                nome: nome.text,
+                                selecionado: conta.estiloCartao == estilo,
+                                compacto: true,
+                                onTap: () => setState(() {
+                                      conta.estiloCartao = estilo;
+                                      CacheLocal.instancia.estiloCartao =
+                                          estilo;
+                                      CacheLocal.instancia.salvar();
+                                    })),
+                            const SizedBox(height: 14),
+                          ],
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border:
+                                    Border.all(color: const Color(0xFFC9D2F2))),
                             child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                              const Text('Endereço encontrado',
-                                  style: TextStyle(
-                                      color: suaveClaro, fontSize: 13)),
-                              const SizedBox(height: 4),
-                              Text(enderecoBuscado,
-                                  style: const TextStyle(
-                                      color: tinta, fontSize: 16, height: 1.4)),
-                            ])),
-                      ]),
-                ),
-                const SizedBox(height: 16),
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(
-                      child: TextField(
-                    controller: numero,
-                    style: const TextStyle(color: tinta, fontSize: 16),
-                    keyboardType: TextInputType.text,
-                    textInputAction: TextInputAction.next,
-                    decoration: _decClaro('Número *'),
-                  )),
-                  const SizedBox(width: 14),
-                  Expanded(
-                      child: TextField(
-                    controller: complemento,
-                    style: const TextStyle(color: tinta, fontSize: 16),
-                    textInputAction: TextInputAction.done,
-                    decoration: _decClaro('Complemento'),
-                  )),
-                ]),
-                const SizedBox(height: 8),
-                const Text('* Só o número é obrigatório.',
-                    style: TextStyle(color: suaveClaro, fontSize: 13)),
-              ],
-            ],
-            if (etapa == 3) ...[
-              const Text('Como você trabalha?',
-                  style: TextStyle(
-                      color: tinta, fontWeight: FontWeight.w700, fontSize: 16)),
-              const SizedBox(height: 12),
-              Wrap(spacing: 10, runSpacing: 10, children: [
-                for (final p in profissoes)
-                  ChoiceChip(
-                    label: Text(p),
-                    selected: profissao == p,
-                    selectedColor: azulBotao,
-                    backgroundColor: Colors.white,
-                    side: const BorderSide(color: Color(0xFFC9D2F2)),
-                    labelStyle: TextStyle(
-                        color: profissao == p ? Colors.white : tinta,
-                        fontWeight: FontWeight.w600),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 12),
-                    onSelected: (_) => setState(() => profissao = p),
-                  ),
-              ]),
-              const SizedBox(height: 20),
-              TextField(
-                controller: indicacao,
-                style: const TextStyle(color: tinta, fontSize: 16),
-                textInputAction: TextInputAction.done,
-                inputFormatters: [_MinusculasFormatter()],
-                decoration: _decClaro('Código de indicação (opcional)',
-                    hint: 'ex.: amigo.teste', icon: Icons.group_outlined),
-              ),
-            ],
-            if (etapa == 4) ...[
-              for (final estilo in ['Nebulosa', 'Eclipse', 'Órbita']) ...[
-                _CartaoVisual(
-                    estilo: estilo,
-                    nome: nome.text,
-                    selecionado: conta.estiloCartao == estilo,
-                    compacto: true,
-                    onTap: () => setState(() => conta.estiloCartao = estilo)),
-                const SizedBox(height: 14),
-              ],
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFC9D2F2))),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Confere antes de entrar',
+                                  const Text('Confere antes de entrar',
+                                      style: TextStyle(
+                                          color: tinta,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16)),
+                                  const SizedBox(height: 12),
+                                  _linhaResumo(Icons.person_outline,
+                                      nome.text.isEmpty ? '—' : nome.text),
+                                  _linhaResumo(
+                                      Icons.alternate_email,
+                                      usuario.text.isEmpty
+                                          ? '—'
+                                          : usuario.text),
+                                  _linhaResumo(Icons.credit_card_outlined,
+                                      'CPF de teste •••.•••.•••-${cpf.text.replaceAll(RegExp(r'\D'), '').length == 11 ? cpf.text.replaceAll(RegExp(r'\D'), '').substring(9) : '--'}'),
+                                  _linhaResumo(Icons.work_outline,
+                                      profissao.isEmpty ? '—' : profissao),
+                                  _linhaResumo(
+                                      Icons.home_outlined,
+                                      '$enderecoBuscado, nº ${numero.text} ${complemento.text}'
+                                          .trim()),
+                                  _linhaResumo(Icons.credit_card_outlined,
+                                      'Cartão ${conta.estiloCartao} (simulado)'),
+                                ]),
+                          ),
+                        ],
+                        if (erro != null) ...[
+                          const SizedBox(height: 16),
+                          _erroClaro(erro!)
+                        ],
+                        const SizedBox(height: 24),
+                        _botaoGradiente(
+                            etapa == 4 ? 'Finalizar e entrar' : 'Continuar',
+                            buscando ? null : continuar),
+                        if (etapa > 0) ...[
+                          const SizedBox(height: 8),
+                          TextButton(
+                            onPressed: voltar,
+                            style: TextButton.styleFrom(
+                                minimumSize: const Size.fromHeight(48),
+                                foregroundColor: suaveClaro),
+                            child: const Text('Voltar uma etapa'),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        const Center(
+                            child: Text(
+                          'Protótipo simulado — sem cobrança, sem Pix real, sem dinheiro de verdade.',
+                          textAlign: TextAlign.center,
                           style: TextStyle(
-                              color: tinta,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16)),
-                      const SizedBox(height: 12),
-                      _linhaResumo(Icons.person_outline,
-                          nome.text.isEmpty ? '—' : nome.text),
-                      _linhaResumo(Icons.alternate_email,
-                          usuario.text.isEmpty ? '—' : usuario.text),
-                      _linhaResumo(Icons.credit_card_outlined,
-                          'CPF de teste •••.•••.•••-${cpf.text.replaceAll(RegExp(r'\D'), '').length == 11 ? cpf.text.replaceAll(RegExp(r'\D'), '').substring(9) : '--'}'),
-                      _linhaResumo(Icons.work_outline,
-                          profissao.isEmpty ? '—' : profissao),
-                      _linhaResumo(
-                          Icons.home_outlined,
-                          '$enderecoBuscado, nº ${numero.text} ${complemento.text}'
-                              .trim()),
-                      _linhaResumo(Icons.credit_card_outlined,
-                          'Cartão ${conta.estiloCartao} (simulado)'),
-                    ]),
+                              color: suaveClaro, fontSize: 13, height: 1.4),
+                        )),
+                      ],
+                    ),
+                    ValueKey(etapa),
+                  ),
+                ),
               ),
-            ],
-            if (erro != null) ...[
-              const SizedBox(height: 16),
-              _erroClaro(erro!)
-            ],
-            const SizedBox(height: 24),
-            _botaoGradiente(etapa == 4 ? 'Finalizar e entrar' : 'Continuar',
-                buscando ? null : continuar),
-            if (etapa > 0) ...[
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: voltar,
-                style: TextButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                    foregroundColor: suaveClaro),
-                child: const Text('Voltar uma etapa'),
-              ),
-            ],
-            const SizedBox(height: 8),
-            const Center(
-                child: Text(
-              'Protótipo simulado — sem cobrança, sem Pix real, sem dinheiro de verdade.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: suaveClaro, fontSize: 13, height: 1.4),
-            )),
-          ],
+            ),
+          ),
         ),
       ),
     );
@@ -1008,8 +1028,11 @@ class _CadastroPageState extends State<CadastroPage> {
           side: BorderSide(color: claro ? azulBotao : Colors.white54),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-          minimumSize: const Size(48, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          minimumSize: const Size(48, 48),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
       );
 
@@ -1082,21 +1105,25 @@ class _CadastroPageState extends State<CadastroPage> {
               Row(children: [
                 const Orbita(tamanho: 46),
                 const SizedBox(width: 10),
-                const Flexible(
-                    child: Text.rich(TextSpan(children: [
-                  TextSpan(
-                      text: 'Galaxy',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 22)),
-                  TextSpan(
-                      text: ' Pay',
-                      style: TextStyle(
-                          color: Color(0xFF38E1FF),
-                          fontWeight: FontWeight.w800,
-                          fontSize: 22)),
-                ]))),
+                const Expanded(
+                    child: Text.rich(
+                  TextSpan(children: [
+                    TextSpan(
+                        text: 'Galaxy',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 22)),
+                    TextSpan(
+                        text: ' Pay',
+                        style: TextStyle(
+                            color: Color(0xFF38E1FF),
+                            fontWeight: FontWeight.w800,
+                            fontSize: 22)),
+                  ]),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                )),
                 const SizedBox(width: 8),
                 _botaoAjuda(),
               ]),
@@ -1135,22 +1162,29 @@ class _CadastroPageState extends State<CadastroPage> {
     );
   }
 
-  Widget _chipHero(IconData icone, String rotulo) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.14),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: Colors.white24),
+  Widget _chipHero(IconData icone, String rotulo) => ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 240),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.14),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: Colors.white24),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icone, size: 16, color: const Color(0xFFFFC24B)),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(rotulo,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600)),
+            ),
+          ]),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icone, size: 16, color: const Color(0xFFFFC24B)),
-          const SizedBox(width: 6),
-          Text(rotulo,
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600)),
-        ]),
       );
 
   Widget _bannerPrototipo() => Container(
@@ -1191,17 +1225,21 @@ class _CadastroPageState extends State<CadastroPage> {
                     colors: [Color(0xFF2F5CFF), Color(0xFF0E7FD8)]),
                 borderRadius: BorderRadius.circular(999),
               ),
-              child: const SizedBox(
-                height: 48,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
                 child: Center(
-                    child: Text(
-                  'Criar conta grátis',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15),
+                    child: Semantics(
+                  selected: true,
+                  label: 'Criar conta grátis, selecionado',
+                  child: Text(
+                    'Criar conta grátis',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15),
+                  ),
                 )),
               ),
             ),
@@ -1258,15 +1296,18 @@ class _CadastroPageState extends State<CadastroPage> {
             child: InkWell(
               onTap: onPressed,
               borderRadius: BorderRadius.circular(16),
-              child: SizedBox(
-                height: 56,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
                 child: Center(
-                    child: Text(
-                  rotulo,
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800),
+                    child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Text(
+                    rotulo,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800),
+                  ),
                 )),
               ),
             ),
@@ -1442,17 +1483,37 @@ class _CartaoVisual extends StatelessWidget {
 }
 
 class ShellPage extends StatefulWidget {
-  const ShellPage({super.key});
+  const ShellPage({super.key, this.abaInicial = 0});
+  final int abaInicial;
   @override
   State<ShellPage> createState() => _ShellPageState();
 }
 
 class _ShellPageState extends State<ShellPage> {
-  int aba = 0;
+  int get aba => estadoApp.abaAtual;
+
+  @override
+  void initState() {
+    super.initState();
+    estadoApp.trocarAba(widget.abaInicial);
+    estadoApp.addListener(_aoMudarEstado);
+  }
+
+  @override
+  void dispose() {
+    estadoApp.removeListener(_aoMudarEstado);
+    super.dispose();
+  }
+
+  void _aoMudarEstado() {
+    if (mounted) setState(() {});
+  }
+
+  void _trocarAba(int i) => estadoApp.trocarAba(i);
   @override
   Widget build(BuildContext context) {
     final paginas = [
-      InicioTab(irPara: (i) => setState(() => aba = i)),
+      InicioTab(irPara: _trocarAba),
       CartaoTab(
           key: ValueKey(conta.estiloCartao + conta.cartaoBloqueado.toString())),
       const AjudaTab(),
@@ -1462,10 +1523,24 @@ class _ShellPageState extends State<ShellPage> {
               conta.cartaoBloqueado.toString())),
     ];
     return Scaffold(
-      body: SafeArea(child: IndexedStack(index: aba, children: paginas)),
+      body: SafeArea(
+        child: Stack(children: [
+          for (var i = 0; i < paginas.length; i++)
+            AnimatedOpacity(
+              opacity: i == aba ? 1 : 0,
+              duration: MediaQuery.of(context).disableAnimations
+                  ? Duration.zero
+                  : duracaoTransicao,
+              child: IgnorePointer(
+                ignoring: i != aba,
+                child: ExcludeSemantics(excluding: i != aba, child: paginas[i]),
+              ),
+            ),
+        ]),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: aba,
-        onDestinationSelected: (i) => setState(() => aba = i),
+        onDestinationSelected: _trocarAba,
         destinations: const [
           NavigationDestination(
               icon: Icon(Icons.home_outlined),
@@ -1498,6 +1573,11 @@ class InicioTab extends StatefulWidget {
 
 class _InicioTabState extends State<InicioTab> {
   bool mostrarSaldo = true;
+  // Onboarding: checklist curto, dispensável, sem tour bloqueando.
+  bool viuCartao = false;
+  bool viuAjuda = false;
+  bool entendeuSimulado = false;
+  bool checklistDispensado = false;
   @override
   Widget build(BuildContext context) {
     final primeiroNome =
@@ -1565,6 +1645,10 @@ class _InicioTabState extends State<InicioTab> {
                 style: TextStyle(color: suave, height: 1.4)),
           ]),
         ),
+        if (!checklistDispensado) ...[
+          const SizedBox(height: 24),
+          _checklistPrimeirosPassos(),
+        ],
         const SizedBox(height: 24),
         const Text('Atalhos',
             style: TextStyle(
@@ -1648,6 +1732,77 @@ class _InicioTabState extends State<InicioTab> {
     );
   }
 
+  Widget _checklistPrimeirosPassos() {
+    final feitos =
+        [viuCartao, viuAjuda, entendeuSimulado].where((e) => e).length;
+    Widget item(bool feito, String rotulo, VoidCallback onTap) => Semantics(
+          button: true,
+          checked: feito,
+          label: rotulo,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(children: [
+                Icon(feito ? Icons.check_circle : Icons.circle_outlined,
+                    color: feito ? dourado : suave, size: 24),
+                const SizedBox(width: 12),
+                Expanded(
+                    child: Text(rotulo,
+                        style: TextStyle(
+                            color: feito ? suave : texto,
+                            decoration:
+                                feito ? TextDecoration.lineThrough : null))),
+              ]),
+            ),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+          color: superficie,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFF24365E))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Expanded(
+              child: Text('Primeiros passos',
+                  style: TextStyle(
+                      color: texto,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 17))),
+          Text('$feitos de 3', style: const TextStyle(color: ciano)),
+          IconButton(
+            tooltip: 'Dispensar primeiros passos',
+            icon: const Icon(Icons.close, color: suave),
+            onPressed: () => setState(() => checklistDispensado = true),
+          ),
+        ]),
+        const Text(
+            'Um passo por vez, no teu ritmo. Sem pressa e sem pegadinha.',
+            style: TextStyle(color: suave, height: 1.4)),
+        const SizedBox(height: 8),
+        item(viuCartao, 'Ver meu cartão simulado', () {
+          setState(() => viuCartao = true);
+          widget.irPara(1);
+        }),
+        item(viuAjuda, 'Conhecer a ajuda', () {
+          setState(() => viuAjuda = true);
+          widget.irPara(2);
+        }),
+        item(entendeuSimulado, 'Entendi: é protótipo, sem dinheiro real',
+            () => setState(() => entendeuSimulado = !entendeuSimulado)),
+        if (feitos == 3)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text('Pronto! Tu já conhece o essencial. 🚀',
+                style: TextStyle(color: dourado, fontWeight: FontWeight.w600)),
+          ),
+      ]),
+    );
+  }
+
   Widget _atalho(IconData icone, String rotulo, VoidCallback onTap) => Expanded(
         child: Semantics(
           button: true,
@@ -1720,7 +1875,11 @@ class _CartaoTabState extends State<CartaoTab> {
               backgroundColor: superficie,
               side: const BorderSide(color: Color(0xFF24365E)),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              onSelected: (_) => setState(() => conta.estiloCartao = estilo),
+              onSelected: (_) => setState(() {
+                conta.estiloCartao = estilo;
+                CacheLocal.instancia.estiloCartao = estilo;
+                CacheLocal.instancia.salvar();
+              }),
             ),
         ]),
         const SizedBox(height: 24),
@@ -1784,6 +1943,13 @@ class _AjudaTabState extends State<AjudaTab> {
   ];
   final campo = TextEditingController();
   final rolagem = ScrollController();
+
+  @override
+  void dispose() {
+    campo.dispose();
+    rolagem.dispose();
+    super.dispose();
+  }
 
   void enviar([String? pronta]) {
     final q = (pronta ?? campo.text).trim();
@@ -2009,6 +2175,12 @@ class PerfilTab extends StatelessWidget {
           ]),
         ),
         const SizedBox(height: 24),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).pushNamed(Rotas.openFinance),
+          icon: const Icon(Icons.account_balance_outlined),
+          label: const Text('Ligar outro banco (Open Finance simulado)'),
+        ),
+        const SizedBox(height: 16),
         aviso(),
         const SizedBox(height: 24),
         OutlinedButton.icon(
@@ -2018,8 +2190,7 @@ class PerfilTab extends StatelessWidget {
             conta.senhaHash = '';
             conta.endereco = '';
             conta.cartaoBloqueado = false;
-            Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => const LoginPage()));
+            Navigator.of(context).pushReplacementNamed(Rotas.login);
           },
           icon: const Icon(Icons.logout),
           label: const Text('Sair da conta de teste'),
@@ -2027,4 +2198,155 @@ class PerfilTab extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Open Finance SIMULADO (open-banking): explicação + consentimento claro.
+/// Sem senha de banco, sem dado real, revogável. A ligação de verdade
+/// depende de instituição parceira autorizada — ainda não existe.
+class OpenFinancePage extends StatefulWidget {
+  const OpenFinancePage({super.key});
+  @override
+  State<OpenFinancePage> createState() => _OpenFinancePageState();
+}
+
+class _OpenFinancePageState extends State<OpenFinancePage> {
+  String banco = '';
+  bool consentiu = false;
+  bool autorizado = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: fundo,
+        title: const Text('Open Finance'),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          children: [
+            const Text('Ligar outro banco',
+                style: TextStyle(
+                    fontSize: 30, fontWeight: FontWeight.bold, color: texto)),
+            const SizedBox(height: 8),
+            const Text(
+              'No Open Finance de verdade, você autoriza um banco a compartilhar '
+              'dados com outro, sem passar sua senha pra ninguém: a confirmação '
+              'acontece no app do seu próprio banco.',
+              style: TextStyle(color: suave, fontSize: 16, height: 1.45),
+            ),
+            const SizedBox(height: 20),
+            aviso(),
+            const SizedBox(height: 24),
+            const Text('Como seria, passo a passo',
+                style: TextStyle(
+                    color: texto, fontWeight: FontWeight.bold, fontSize: 18)),
+            const SizedBox(height: 12),
+            _passo('1',
+                'Você escolhe o banco e o que compartilhar: só saldo e extrato, por 12 meses.'),
+            _passo('2',
+                'Você confirma no app do seu banco, com a segurança dele. Nunca pedimos sua senha aqui.'),
+            _passo('3',
+                'Você pode revogar quando quiser, na hora, sem multa e sem burocracia.'),
+            const SizedBox(height: 24),
+            if (!autorizado) ...[
+              const Text('Banco (fictício, só pra testar)',
+                  style: TextStyle(color: texto, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 10),
+              Wrap(spacing: 10, runSpacing: 10, children: [
+                for (final b in ['Banco Exemplo A', 'Banco Exemplo B'])
+                  ChoiceChip(
+                    label: Text(b),
+                    selected: banco == b,
+                    selectedColor: dourado,
+                    backgroundColor: superficie,
+                    side: const BorderSide(color: Color(0xFF24365E)),
+                    labelStyle: TextStyle(
+                        color: banco == b ? fundo : texto,
+                        fontWeight: FontWeight.w600),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 12),
+                    onSelected: (_) => setState(() => banco = b),
+                  ),
+              ]),
+              const SizedBox(height: 16),
+              CheckboxListTile(
+                value: consentiu,
+                activeColor: dourado,
+                checkColor: fundo,
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text(
+                  'Autorizo compartilhar só saldo e extrato por 12 meses (simulação). Posso revogar quando quiser.',
+                  style: TextStyle(color: texto, height: 1.4),
+                ),
+                onChanged: (v) => setState(() => consentiu = v ?? false),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: (consentiu && banco.isNotEmpty)
+                    ? () => setState(() => autorizado = true)
+                    : null,
+                child: const Text('Autorizar (simulado)'),
+              ),
+            ] else ...[
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                    color: superficie,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: dourado)),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(children: [
+                        Icon(Icons.check_circle, color: dourado, size: 26),
+                        SizedBox(width: 12),
+                        Expanded(
+                            child: Text('Consentimento simulado ativo',
+                                style: TextStyle(
+                                    color: texto,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 17))),
+                      ]),
+                      const SizedBox(height: 10),
+                      Text(
+                        '$banco • só saldo e extrato • 12 meses. Nenhum dado real foi acessado: é só a tela de teste.',
+                        style: const TextStyle(color: suave, height: 1.45),
+                      ),
+                    ]),
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: () => setState(() {
+                  autorizado = false;
+                  consentiu = false;
+                  banco = '';
+                }),
+                icon: const Icon(Icons.block_outlined),
+                label: const Text('Revogar agora'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _passo(String numero, String textoPasso) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          CircleAvatar(
+            radius: 16,
+            backgroundColor: superficie2,
+            child: Text(numero,
+                style: const TextStyle(
+                    color: dourado, fontWeight: FontWeight.bold)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+              child: Text(textoPasso,
+                  style: const TextStyle(color: suave, height: 1.45))),
+        ]),
+      );
 }
