@@ -1151,7 +1151,7 @@ class _CadastroPageState extends State<CadastroPage> {
               ),
               const SizedBox(height: 20),
               Wrap(spacing: 8, runSpacing: 8, children: [
-                _chipHero(Icons.pix, 'Pix sem taxa'),
+                _chipHero(Icons.bolt, 'Pix sem taxa'),
                 _chipHero(Icons.qr_code_2, 'QR com gorjeta'),
                 _chipHero(Icons.credit_card_outlined, 'Cartão sem anuidade'),
               ]),
@@ -1652,7 +1652,7 @@ class _InicioTabState extends State<InicioTab> {
                 fontSize: 18, fontWeight: FontWeight.bold, color: texto)),
         const SizedBox(height: 12),
         Row(children: [
-          _atalho(Icons.pix, 'Pix', () => _acaoSimulada(context, 'Pix')),
+          _atalho(Icons.bolt, 'Pix', () => _acaoSimulada(context, 'Pix')),
           const SizedBox(width: 12),
           _atalho(Icons.qr_code_2, 'Cobrar QR',
               () => _acaoSimulada(context, 'Cobrar QR')),
@@ -1850,7 +1850,7 @@ class _InicioTabState extends State<InicioTab> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(
               tipo == 'Pix'
-                  ? Icons.pix
+                  ? Icons.bolt
                   : tipo == 'Cobrar QR'
                       ? Icons.qr_code_2
                       : Icons.group_add_outlined,
