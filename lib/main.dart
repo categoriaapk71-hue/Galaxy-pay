@@ -978,7 +978,7 @@ class _CadastroPageState extends State<CadastroPage> {
                             textCapitalization: TextCapitalization.words,
                             textInputAction: TextInputAction.next,
                             decoration: _decClaro('Nome completo',
-                                hint: 'Ex.: Maria da Silva',
+                                hint: 'Como você quer ser chamado',
                                 icon: Icons.badge_outlined),
                           ),
                           const SizedBox(height: 14),
@@ -992,7 +992,7 @@ class _CadastroPageState extends State<CadastroPage> {
                             textInputAction: TextInputAction.next,
                             inputFormatters: [_MinusculasFormatter()],
                             decoration: _decClaro('Usuário',
-                                hint: 'ex.: maria.teste',
+                                hint: 'ex.: motoboy.rj',
                                 helper:
                                     'Só letras minúsculas, números, ponto e underline.',
                                 icon: Icons.alternate_email),
@@ -1824,7 +1824,7 @@ class _CadastroPageState extends State<CadastroPage> {
           SizedBox(width: 10),
           Expanded(
               child: Text(
-            'Protótipo simulado: abertura igual à de cliente, mas ainda sem conta ou dinheiro real. Use dados fictícios, nada sai do celular.',
+            'Protótipo: conta, saldo e cartão simulados, sem dinheiro de verdade. Não usa CPF nem senha reais — gera um CPF de teste.',
             style: TextStyle(
                 color: Color(0xFF5C3D00),
                 fontSize: 14,
@@ -1895,7 +1895,7 @@ class _CadastroPageState extends State<CadastroPage> {
                 decoration: BoxDecoration(
                   gradient: i <= etapa
                       ? const LinearGradient(
-                          colors: [Color(0xFF2F5CFF), Color(0xFF0E9BC4)])
+                          colors: [Color(0xFFFFC24B), Color(0xFF38E1FF)])
                       : null,
                   color: i <= etapa ? null : const Color(0xFFC9D2F2),
                   borderRadius: BorderRadius.circular(999),
