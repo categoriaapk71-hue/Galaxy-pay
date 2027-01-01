@@ -12,6 +12,7 @@ import 'ui/estado_app.dart';
 import 'ui/privacidade_seguranca.dart';
 import 'ui/tema.dart';
 import 'ui/seguranca_digital.dart';
+import 'ui/seu_dinheiro.dart';
 import 'ui/tudo_num_lugar.dart';
 
 export 'core/validacao.dart';
@@ -2697,6 +2698,8 @@ class _InicioTabState extends State<InicioTab> {
       ),
       (Icons.verified_outlined, 'App oficial',
           () => abrirBaixarOficial(context)),
+      (Icons.lightbulb_outline, 'Seu dinheiro',
+          () => abrirSeuDinheiro(context, aoAbrirCofrinho: _cofrinho)),
       (Icons.security_outlined, 'Segurança digital',
           () => abrirSegurancaDigital(context)),
       (Icons.help_outline, 'Ajuda e suporte', () => widget.irPara(3)),
@@ -3792,6 +3795,10 @@ class AjudaTab extends StatelessWidget {
       'Na central "Segurança digital Galaxy", aqui na Ajuda: falsa central, phishing, comprovante Pix falso, maquininha, loja falsa e mais, com sinal de alerta e o que fazer. Regra número um: o Galaxy Pay nunca pede senha, código, CPF completo ou cartão.'
     ),
     (
+      'Como monto minha reserva de emergência?',
+      'Começa guardando um pouco toda semana no Cofrinho Galaxy, com meta chamada "reserva", e mira com o tempo alguns meses das despesas essenciais. Mais dicas na área "Seu dinheiro", aqui na Ajuda. Educação geral, sem promessa de rendimento.'
+    ),
+    (
       'Login e desbloqueio são seguros?',
       'Login é CPF + tua senha. Se quiser, liga biometria ou senha do telefone em Início > Desbloqueio do aparelho. Nunca pedimos senha ou código fora do app.'
     ),
@@ -3906,6 +3913,18 @@ class AjudaTab extends StatelessWidget {
                     style: TextStyle(color: suave, height: 1.4)),
                 trailing: const Icon(Icons.chevron_right, color: suave),
                 onTap: () => abrirSegurancaDigital(context),
+              ),
+              const Divider(color: CoresGalaxy.borda, height: 1),
+              ListTile(
+                leading: const Icon(Icons.lightbulb_outline, color: ciano),
+                title: const Text('Seu dinheiro',
+                    style:
+                        TextStyle(color: texto, fontWeight: FontWeight.w600)),
+                subtitle: const Text(
+                    'Reserva de emergência, metas, hábitos e bem-estar financeiro.',
+                    style: TextStyle(color: suave, height: 1.4)),
+                trailing: const Icon(Icons.chevron_right, color: suave),
+                onTap: () => abrirSeuDinheiro(context),
               ),
             ]),
           ),
@@ -4028,6 +4047,7 @@ class _BotAssistenteState extends State<BotAssistente> {
     String resposta;
     var resolve = true;
     final respostaDigital = SegurancaDigital.respostaBot(lower);
+    final respostaDinheiro = SeuDinheiro.respostaBot(lower);
     if (temSegredo) {
       resposta =
           'Para aí ✋ Nunca manda senha, código, CPF ou número de cartão pra ninguém, nem pra mim — isso é golpe. Apaguei da conversa e não guardei nada. Me conta só o problema, sem os números.';
@@ -4039,6 +4059,8 @@ class _BotAssistenteState extends State<BotAssistente> {
       return;
     } else if (respostaDigital != null) {
       resposta = respostaDigital;
+    } else if (respostaDinheiro != null) {
+      resposta = respostaDinheiro;
     } else if (lower.contains('roubado') ||
         lower.contains('roubaram') ||
         lower.contains('furto') ||
@@ -4211,6 +4233,8 @@ class _BotAssistenteState extends State<BotAssistente> {
               'Falsa central ligou pra mim',
               'Comprovante de Pix falso?',
               'Pix em dobro é verdade?',
+              'Como monto minha reserva de emergência?',
+              'Como gastar menos?',
               'Quero falar com uma pessoa'
             ])
               Padding(

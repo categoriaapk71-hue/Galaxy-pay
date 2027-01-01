@@ -7,6 +7,7 @@ import 'package:galaxy_pay/data/contrato_api.dart';
 import 'package:galaxy_pay/main.dart';
 import 'package:galaxy_pay/ui/privacidade_seguranca.dart';
 import 'package:galaxy_pay/ui/seguranca_digital.dart';
+import 'package:galaxy_pay/ui/seu_dinheiro.dart';
 import 'package:galaxy_pay/ui/tudo_num_lugar.dart';
 
 void main() {
@@ -386,5 +387,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Golpe da maquininha'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('seu dinheiro: educacao geral honesta e bot', () {
+    expect(SeuDinheiro.dicas.length, greaterThanOrEqualTo(8));
+    expect(SeuDinheiro.aviso, contains('educação financeira geral'));
+    expect(SeuDinheiro.aviso, contains('não promete ganho'));
+    final titulos = SeuDinheiro.dicas.map((d) => d.$1).join(' ');
+    for (final t in ['Reserva de emergência', 'Hábitos', 'Criança',
+        'Bem-estar', 'lazer']) {
+      expect(titulos, contains(t), reason: t);
+    }
+    for (final q in ['reserva de emergência', 'cofrinho', 'gastar menos',
+        'crianças e dinheiro', 'bem-estar financeiro']) {
+      final r = SeuDinheiro.respostaBot(q);
+      expect(r, isNotNull, reason: q);
+      expect(r, contains('Seu dinheiro'), reason: q);
+    }
+  });
+  testWidgets('ajuda abre area seu dinheiro', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: AjudaTab()));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Seu dinheiro'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Seu dinheiro').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('educação financeira geral'), findsWidgets);
+    expect(find.textContaining('Reserva de emergência'), findsWidgets);
   });
 }
