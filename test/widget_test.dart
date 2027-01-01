@@ -6,6 +6,7 @@ import 'package:galaxy_pay/data/conta.dart';
 import 'package:galaxy_pay/data/contrato_api.dart';
 import 'package:galaxy_pay/main.dart';
 import 'package:galaxy_pay/ui/pix_modalidades.dart';
+import 'package:galaxy_pay/ui/cartao_detalhe.dart';
 import 'package:galaxy_pay/ui/central_protecao.dart';
 import 'package:galaxy_pay/ui/conhecer_galaxy.dart';
 import 'package:galaxy_pay/ui/privacidade_seguranca.dart';
@@ -580,5 +581,34 @@ void main() {
     await tester.tap(find.text('Registrar denúncia (simulado)'));
     await tester.pumpAndSettle();
     expect(find.textContaining('GALAXY-DEN-'), findsOneWidget);
+  });
+
+  test('cartao detalhe honesto pre-pago sem promessa', () {
+    expect(CartaoDetalhe.analise, contains('10 minutos'));
+    expect(CartaoDetalhe.analise, contains('aprovação nunca é garantida'));
+    expect(CartaoDetalhe.analise, contains('nenhum documento ou selfie'));
+    expect(CartaoDetalhe.limite, contains('R\$ 100'));
+    expect(CartaoDetalhe.galaxyCoin, contains('sem expirar'));
+    expect(CartaoDetalhe.emPreparacao, contains('Google Pay'));
+    expect(CartaoDetalhe.emPreparacao, contains('juros'));
+    expect(CartaoDetalhe.respostaBot('tem google pay?'), isNotNull);
+    expect(CartaoDetalhe.respostaBot('galaxy coin'), isNotNull);
+    expect(CartaoDetalhe.respostaBot('abrir ticket'), isNotNull);
+  });
+  testWidgets('cartao detalhe abre ticket simulado', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+        const MaterialApp(home: PaginaCartaoDetalhe()));
+    await tester.pumpAndSettle();
+    expect(find.text('Cartão Galaxy em detalhe'), findsWidgets);
+    await tester.scrollUntilVisible(
+        find.text('Abrir ticket (simulado)'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abrir ticket (simulado)'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('GALAXY-TKT-'), findsOneWidget);
   });
 }
