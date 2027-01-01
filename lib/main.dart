@@ -8,6 +8,7 @@ import 'data/api_client.dart';
 import 'data/cache_local.dart';
 import 'data/conta.dart';
 import 'ui/animacao.dart';
+import 'ui/central_protecao.dart';
 import 'ui/conhecer_galaxy.dart';
 import 'ui/estado_app.dart';
 import 'ui/pix_modalidades.dart';
@@ -2171,6 +2172,60 @@ class _CartaoVisual extends StatelessWidget {
   }
 }
 
+/// Cartão com profundidade/tilt 3D suave (Nebulosa/Eclipse/Órbita,
+/// órbita/TON 618): arrasta o dedo e o cartão inclina um pouco, com
+/// sombra. Leve pro Moto E13 (só Transform, sem animação contínua) e
+/// estático quando reduced-motion está ligado.
+class _Cartao3D extends StatefulWidget {
+  const _Cartao3D({required this.child});
+  final Widget child;
+  @override
+  State<_Cartao3D> createState() => _Cartao3DState();
+}
+
+class _Cartao3DState extends State<_Cartao3D> {
+  double tiltX = 0;
+  double tiltY = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.of(context).disableAnimations) return widget.child;
+    return GestureDetector(
+      onPanUpdate: (d) => setState(() {
+        tiltY = (tiltY + d.delta.dx * 0.004).clamp(-0.14, 0.14);
+        tiltX = (tiltX - d.delta.dy * 0.004).clamp(-0.14, 0.14);
+      }),
+      onPanEnd: (_) => setState(() {
+        tiltX = 0;
+        tiltY = 0;
+      }),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
+        transform: Matrix4.identity()
+          ..setEntry(3, 2, 0.0012)
+          ..rotateX(tiltX)
+          ..rotateY(tiltY),
+        transformAlignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+                color: ciano.withOpacity(0.22),
+                blurRadius: 24,
+                offset: Offset(tiltY * 60, 10 - tiltX * 40)),
+            BoxShadow(
+                color: dourado.withOpacity(0.14),
+                blurRadius: 32,
+                offset: const Offset(0, 14)),
+          ],
+        ),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 class ShellPage extends StatefulWidget {
   const ShellPage({super.key, this.abaInicial = 0});
   final int abaInicial;
@@ -2474,15 +2529,7 @@ class _InicioTabState extends State<InicioTab> {
       Positioned(
         right: 16,
         bottom: 16,
-        child: FilledButton.tonalIcon(
-          onPressed: () => abrirSobreGalaxy(context),
-          icon: const Icon(Icons.info_outline, size: 20),
-          label: const Text('Sobre'),
-          style: FilledButton.styleFrom(
-              minimumSize: const Size(56, 48),
-              backgroundColor: superficie2,
-              foregroundColor: dourado),
-        ),
+        child: BarraLateralGalaxy(aoIrCartao: () => widget.irPara(2)),
       ),
     ]);
   }
@@ -2528,10 +2575,11 @@ class _InicioTabState extends State<InicioTab> {
             onPressed: () => widget.irPara(2), child: const Text('Ver tudo')),
       ]),
       const SizedBox(height: 8),
-      _CartaoVisual(
-          estilo: conta.estiloCartao,
-          nome: conta.nome,
-          bloqueado: conta.cartaoBloqueado),
+      _Cartao3D(
+          child: _CartaoVisual(
+              estilo: conta.estiloCartao,
+              nome: conta.nome,
+              bloqueado: conta.cartaoBloqueado)),
       const SizedBox(height: 12),
       linha(
         Icons.credit_card_outlined,
@@ -2728,6 +2776,9 @@ class _InicioTabState extends State<InicioTab> {
           () => abrirSegurancaDigital(context)),
       (Icons.rocket_launch_outlined, 'Conhecer o Galaxy',
           () => abrirConhecerGalaxy(context)),
+      (Icons.shield_outlined, 'Central de Proteção',
+          () => abrirCentralProtecao(context,
+              aoIrCartao: () => widget.irPara(2))),
       (Icons.info_outline, 'Sobre a Galaxy Pay',
           () => abrirSobreGalaxy(context)),
       (Icons.help_outline, 'Ajuda e suporte', () => widget.irPara(3)),
@@ -4099,6 +4150,7 @@ class _BotAssistenteState extends State<BotAssistente> {
     final respostaModalidades = PixModalidades.respostaBot(lower);
     final respostaConhecer = ConhecerGalaxy.respostaBot(lower);
     final respostaSobre = SobreGalaxy.respostaBot(lower);
+    final respostaProtecao = CentralProtecao.respostaBot(lower);
     if (temSegredo) {
       resposta =
           'Para aí ✋ Nunca manda senha, código, CPF ou número de cartão pra ninguém, nem pra mim — isso é golpe. Apaguei da conversa e não guardei nada. Me conta só o problema, sem os números.';
@@ -4116,6 +4168,8 @@ class _BotAssistenteState extends State<BotAssistente> {
       resposta = respostaModalidades;
     } else if (respostaDigital != null) {
       resposta = respostaDigital;
+    } else if (respostaProtecao != null) {
+      resposta = respostaProtecao;
     } else if (respostaSobre != null) {
       resposta = respostaSobre;
     } else if (respostaConhecer != null) {
@@ -4301,6 +4355,9 @@ class _BotAssistenteState extends State<BotAssistente> {
               'Tem conta pra empresa ou MEI?',
               'Quais são os canais de atendimento?',
               'Sobre a Galaxy Pay, quem criou?',
+              'Central de Proteção Galaxy',
+              'Roubaram meu celular',
+              'Quero denunciar um golpe',
               'Quero falar com uma pessoa'
             ])
               Padding(

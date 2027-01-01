@@ -6,6 +6,7 @@ import 'package:galaxy_pay/data/conta.dart';
 import 'package:galaxy_pay/data/contrato_api.dart';
 import 'package:galaxy_pay/main.dart';
 import 'package:galaxy_pay/ui/pix_modalidades.dart';
+import 'package:galaxy_pay/ui/central_protecao.dart';
 import 'package:galaxy_pay/ui/conhecer_galaxy.dart';
 import 'package:galaxy_pay/ui/privacidade_seguranca.dart';
 import 'package:galaxy_pay/ui/seguranca_digital.dart';
@@ -538,11 +539,46 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: ShellPage()));
     await tester.pumpAndSettle();
-    expect(find.text('Sobre'), findsWidgets);
+    expect(find.text('Galaxy'), findsWidgets);
+    await tester.tap(find.text('Galaxy').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Central de Proteção'), findsWidgets);
+    expect(find.text('Roubaram meu celular'), findsWidgets);
+    expect(find.text('Denunciar golpe'), findsWidgets);
     await tester.tap(find.text('Sobre').first);
     await tester.pumpAndSettle();
     expect(find.text('Sobre a Galaxy Pay'), findsWidgets);
     expect(find.textContaining('Nossa missão'), findsWidgets);
     expect(tester.takeException(), isNull);
+  });
+
+  test('central protecao honesta, sem selo reivindicado', () {
+    expect(CentralProtecao.compromisso, contains('não é selo'));
+    expect(CentralProtecao.compromisso, contains('meta futura'));
+    final tudo = CentralProtecao.ajudaSeguranca
+        .map((e) => '${e.$1} ${e.$2}')
+        .join(' ');
+    for (final t in ['24 a 48', 'imediato', 'não reage', 'Compra negada',
+        'Permissões', 'Lista de confiança']) {
+      expect(tudo, contains(t), reason: t);
+    }
+    expect(CentralProtecao.respostaBot('central de proteção'), isNotNull);
+    expect(CentralProtecao.respostaBot('roubaram meu celular'), isNotNull);
+    expect(CentralProtecao.respostaBot('quero denunciar'), isNotNull);
+    expect(CentralProtecao.respostaBot('compra negada'), isNotNull);
+  });
+  testWidgets('denunciar golpe gera protocolo sem dado sensivel',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+        const MaterialApp(home: PaginaDenunciarGolpe()));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.byType(TextField).first, 'Ligaram fingindo ser do banco');
+    await tester.tap(find.text('Registrar denúncia (simulado)'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('GALAXY-DEN-'), findsOneWidget);
   });
 }
