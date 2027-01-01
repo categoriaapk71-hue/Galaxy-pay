@@ -50,6 +50,7 @@ class GalaxyPayApp extends StatelessWidget {
     return MaterialApp(
       title: 'Galaxy Pay',
       debugShowCheckedModeBanner: false,
+      locale: const Locale('pt', 'BR'),
       theme: ThemeData.dark(useMaterial3: true).copyWith(
         scaffoldBackgroundColor: fundo,
         colorScheme: const ColorScheme.dark(
@@ -162,7 +163,7 @@ Widget cabecalho(String titulo, {String? subtitulo}) => Column(
         const Row(children: [
           Orbita(tamanho: 48),
           SizedBox(width: 12),
-          Text('GALAXY PAY', style: TextStyle(color: ciano, letterSpacing: 3, fontWeight: FontWeight.bold, fontSize: 15)),
+          Flexible(child: Text('GALAXY PAY', style: TextStyle(color: ciano, letterSpacing: 3, fontWeight: FontWeight.bold, fontSize: 15))),
         ]),
         const SizedBox(height: 24),
         Text(titulo, style: const TextStyle(fontSize: 30, height: 1.15, fontWeight: FontWeight.bold, color: texto)),
@@ -173,7 +174,7 @@ Widget cabecalho(String titulo, {String? subtitulo}) => Column(
 
 Widget erroBox(String? erro) => erro == null
     ? const SizedBox.shrink()
-    : Container(
+    : Semantics(liveRegion: true, child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: const Color(0xFF3A1210), borderRadius: BorderRadius.circular(16), border: Border.all(color: erroCor)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -181,7 +182,7 @@ Widget erroBox(String? erro) => erro == null
           const SizedBox(width: 12),
           Expanded(child: Text(erro, style: const TextStyle(color: erroCor, height: 1.4))),
         ]),
-      );
+      ));
 
 class CampoSenha extends StatefulWidget {
   const CampoSenha({super.key, required this.controller, required this.label, this.helper, this.autofill, this.onChanged});
@@ -246,6 +247,10 @@ class _LoginPageState extends State<LoginPage> {
     setState(() { entrando = true; erro = null; });
     await Future<void>.delayed(const Duration(milliseconds: 350));
     if (!mounted) return;
+    if (conta.usuario.isEmpty) {
+      conta.usuario = usuario.text.trim();
+      conta.senhaHash = hashSimples(senha.text);
+    }
     if (conta.nome.isEmpty) conta.nome = usuario.text.trim();
     Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const ShellPage()));
   }
@@ -264,7 +269,6 @@ class _LoginPageState extends State<LoginPage> {
             const SizedBox(height: 32),
             TextField(
               controller: usuario,
-              autofillHints: const [AutofillHints.username],
               textInputAction: TextInputAction.next,
               decoration: const InputDecoration(
                 labelText: 'Usuário (fictício)',
@@ -273,7 +277,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
             const SizedBox(height: 16),
-            CampoSenha(controller: senha, label: 'Senha de teste', autofill: const [AutofillHints.password]),
+            CampoSenha(controller: senha, label: 'Senha de teste', autofill: null),
             if (erro != null) ...[const SizedBox(height: 16), erroBox(erro)],
             const SizedBox(height: 24),
             FilledButton(
@@ -340,14 +344,18 @@ class _CadastroPageState extends State<CadastroPage> {
       final resp = await req.close().timeout(const Duration(seconds: 8));
       final body = await resp.transform(utf8.decoder).join();
       client.close();
+      if (!mounted) return;
       final dados = jsonDecode(body) as Map<String, dynamic>;
-      if (dados['erro'] == true) {
+      if (dados['erro'] != null) {
         setState(() { erro = 'CEP não encontrado. Confere os números e tenta de novo.'; enderecoBuscado = ''; });
       } else {
-        setState(() => enderecoBuscado =
-            '${dados['logradouro'] ?? ''}, ${dados['bairro'] ?? ''} — ${dados['localidade'] ?? ''}/${dados['uf'] ?? ''}');
+        final partes = [dados['logradouro'], dados['bairro']]
+            .where((e) => e != null && '$e'.trim().isNotEmpty).join(', ');
+        final cidade = '${dados['localidade'] ?? ''}/${dados['uf'] ?? ''}';
+        setState(() => enderecoBuscado = partes.isEmpty ? cidade : '$partes — $cidade');
       }
     } catch (_) {
+      if (!mounted) return;
       setState(() {
         erro = 'Não deu pra buscar o CEP agora (internet?). Toca em buscar de novo ou continua com endereço a confirmar.';
         enderecoBuscado = 'Endereço a confirmar';
@@ -427,7 +435,6 @@ class _CadastroPageState extends State<CadastroPage> {
               const SizedBox(height: 24),
               TextField(
                 controller: nome,
-                autofillHints: const [AutofillHints.name],
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(labelText: 'Nome (fictício)', prefixIcon: Icon(Icons.badge_outlined, color: suave)),
@@ -435,7 +442,6 @@ class _CadastroPageState extends State<CadastroPage> {
               const SizedBox(height: 16),
               TextField(
                 controller: usuario,
-                autofillHints: const [AutofillHints.newUsername],
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(labelText: 'Usuário (fictício)', hintText: 'ex.: kleyson.teste', prefixIcon: Icon(Icons.alternate_email, color: suave)),
               ),
@@ -443,7 +449,7 @@ class _CadastroPageState extends State<CadastroPage> {
               CampoSenha(
                 controller: senha,
                 label: 'Crie uma senha de teste',
-                autofill: const [AutofillHints.newPassword],
+                autofill: null,
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 16),
@@ -455,7 +461,6 @@ class _CadastroPageState extends State<CadastroPage> {
               TextField(
                 controller: cep,
                 keyboardType: TextInputType.number,
-                autofillHints: const [AutofillHints.postalCode],
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(8), _CepFormatter()],
                 decoration: const InputDecoration(
                   labelText: 'CEP',
@@ -463,7 +468,7 @@ class _CadastroPageState extends State<CadastroPage> {
                   helperText: 'O endereço preenche sozinho.',
                   prefixIcon: Icon(Icons.location_on_outlined, color: suave),
                 ),
-                onChanged: (v) { if (cepValido(v) && !buscando) buscarCep(); },
+                onChanged: (v) { if (enderecoBuscado.isNotEmpty && !cepValido(v)) setState(() => enderecoBuscado = ''); if (cepValido(v) && !buscando) buscarCep(); },
               ),
               const SizedBox(height: 16),
               if (buscando)
@@ -492,7 +497,7 @@ class _CadastroPageState extends State<CadastroPage> {
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Expanded(child: TextField(
                     controller: numero,
-                    keyboardType: TextInputType.number,
+                    keyboardType: TextInputType.text,
                     textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(labelText: 'Número *'),
                   )),
@@ -628,9 +633,9 @@ class _ShellPageState extends State<ShellPage> {
   Widget build(BuildContext context) {
     final paginas = [
       InicioTab(irPara: (i) => setState(() => aba = i)),
-      const CartaoTab(),
+      CartaoTab(key: ValueKey(conta.estiloCartao + conta.cartaoBloqueado.toString())),
       const AjudaTab(),
-      const PerfilTab(),
+      PerfilTab(key: ValueKey(conta.nome + conta.estiloCartao + conta.cartaoBloqueado.toString())),
     ];
     return Scaffold(
       body: SafeArea(child: IndexedStack(index: aba, children: paginas)),
@@ -1016,7 +1021,7 @@ class PerfilTab extends StatelessWidget {
         aviso(),
         const SizedBox(height: 24),
         OutlinedButton.icon(
-          onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const LoginPage())),
+          onPressed: () { conta.nome=''; conta.usuario=''; conta.senhaHash=''; conta.endereco=''; conta.cartaoBloqueado=false; Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const LoginPage())); },
           icon: const Icon(Icons.logout),
           label: const Text('Sair da conta de teste'),
         ),
