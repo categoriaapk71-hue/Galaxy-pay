@@ -59,7 +59,7 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled = true
+            minifyEnabled = false // TEMP bisect CI
             shrinkResources = false // desligado: quebrava o build no CI (R8 minify segue ligado)
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig = keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
