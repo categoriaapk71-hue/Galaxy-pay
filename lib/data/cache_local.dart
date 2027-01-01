@@ -51,6 +51,8 @@ class CacheLocal {
   bool agoraNoWifiConfiavel = true;
   double limitePixForaDeCasa = 200;
   double tetoBoletoForaDeCasa = 500;
+  // Limite por transação do Pix por aproximação (simulado).
+  double limitePixAproximacao = 500;
 
   /// True quando a regra de limite menor deve valer na simulação.
   bool get foraDoWifiConfiavel => orbitaSeguraAtiva && !agoraNoWifiConfiavel;
@@ -104,6 +106,10 @@ class CacheLocal {
         tetoBoletoForaDeCasa =
             (dados['tetoBoletoForaDeCasa'] as num).toDouble();
       }
+      if (dados['limitePixAproximacao'] is num) {
+        limitePixAproximacao =
+            (dados['limitePixAproximacao'] as num).toDouble();
+      }
       final notif = dados['notificacoes'];
       if (notif is Map<String, dynamic>) {
         notif.forEach((k, v) {
@@ -128,6 +134,7 @@ class CacheLocal {
         'agoraNoWifiConfiavel': agoraNoWifiConfiavel,
         'limitePixForaDeCasa': limitePixForaDeCasa,
         'tetoBoletoForaDeCasa': tetoBoletoForaDeCasa,
+        'limitePixAproximacao': limitePixAproximacao,
         'notificacoes': _notificacoes,
       }));
     } catch (_) {

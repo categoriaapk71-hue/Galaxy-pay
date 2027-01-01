@@ -419,4 +419,34 @@ void main() {
     expect(find.textContaining('educação financeira geral'), findsWidgets);
     expect(find.textContaining('Reserva de emergência'), findsWidgets);
   });
+
+  test('pix aproximacao honesto: nfc, autenticacao, sem promessa', () {
+    expect(ConteudoGalaxy.pixAproximacao, contains('NFC'));
+    expect(ConteudoGalaxy.pixAproximacao, contains('autenticação'));
+    expect(ConteudoGalaxy.pixAproximacao, contains('Nem todo celular'));
+    expect(ConteudoGalaxy.pixAproximacao, contains('simulação'));
+    expect(ConteudoGalaxy.pixAproximacao, contains('juros'));
+    expect(ConteudoGalaxy.pixAproximacao,
+        contains('nada disso está liberado'));
+  });
+  testWidgets('pagina pix aproximacao abre e simula', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+        const MaterialApp(home: PaginaPixAproximacao()));
+    await tester.pumpAndSettle();
+    expect(find.text('Pix por aproximação'), findsWidgets);
+    await tester.scrollUntilVisible(
+        find.text('Simular aproximação na maquininha'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simular aproximação na maquininha'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('autenticação'), findsWidgets);
+    await tester.tap(find.text('Autenticar e pagar (simulado)'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('simulado'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -92,6 +92,20 @@ abstract final class ConteudoGalaxy {
       'usando nossa marca pra roubar senha. Na dúvida, pergunta no canal '
       'oficial $contato antes de instalar qualquer coisa.';
 
+  static const pixAproximacao =
+      'Pix por aproximação é pagar encostando o celular na maquininha, '
+      'sem ler QR: usa NFC (a tecnologia de aproximação), precisa de '
+      'internet no aparelho e de maquininha habilitada pra isso. Toda '
+      'transação pede autenticação — senha ou biometria — pra ninguém '
+      'pagar com teu celular desbloqueado na multidão. Nem todo celular '
+      'tem NFC: confere em Configurações > Conexões se o teu tem; se não '
+      'tiver, o Pix por QR continua funcionando normal. No Galaxy Pay '
+      'isso ainda é simulação: depende de parceiro autorizado e de '
+      'maquininha habilitada pra valer de verdade. Pagamento no saldo, '
+      'quando existir, segue as condições do parceiro; crédito '
+      'parcelado, se um dia existir, é futuro com parceiro e tem juros '
+      '— nada disso está liberado hoje.';
+
   static const guiaRouboPassos = <(String, String)>[
     (
       '1. Apaga o celular à distância',
@@ -533,5 +547,179 @@ class PaginaBaixarOficial extends StatelessWidget {
 void abrirBaixarOficial(BuildContext context) {
   Navigator.of(context).push(MaterialPageRoute<void>(
     builder: (_) => const PaginaBaixarOficial(),
+  ));
+}
+
+
+/// Pix por aproximação SIMULADO: NFC + internet + maquininha
+/// habilitada, autenticação em toda transação, limite configurável
+/// ligado à Órbita Segura. Sem dinheiro real.
+class PaginaPixAproximacao extends StatefulWidget {
+  const PaginaPixAproximacao({super.key});
+  @override
+  State<PaginaPixAproximacao> createState() => _PaginaPixAproximacaoState();
+}
+
+class _PaginaPixAproximacaoState extends State<PaginaPixAproximacao> {
+  double valor = 25;
+  CacheLocal get cache => CacheLocal.instancia;
+
+  double get limiteEfetivo => cache.foraDoWifiConfiavel
+      ? (cache.limitePixAproximacao < cache.limitePixForaDeCasa
+          ? cache.limitePixAproximacao
+          : cache.limitePixForaDeCasa)
+      : cache.limitePixAproximacao;
+
+  Future<void> _simular() async {
+    if (valor > limiteEfetivo) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Acima do teu limite de aproximação '
+              '(${reais(limiteEfetivo)} nesta simulação).')));
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: CoresGalaxy.superficie,
+        title: const Text('Confirmar com autenticação (simulado)',
+            style: TextStyle(color: CoresGalaxy.texto)),
+        content: Text(
+            'Na conta real, toda aproximação pede senha ou biometria. '
+            'Aqui é só teste: pagar ${reais(valor)} encostando o celular '
+            'na maquininha, sem dinheiro real?',
+            style:
+                const TextStyle(color: CoresGalaxy.suave, height: 1.45)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Autenticar e pagar (simulado)')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final pagou = conta.pixSimulado(valor,
+        chaveIdempotencia:
+            'aprox-${DateTime.now().microsecondsSinceEpoch}');
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(pagou
+            ? 'Pix por aproximação simulado de ${reais(valor)} feito! '
+                'Tá no extrato, sem dinheiro real.'
+            : 'Não deu: confere o saldo simulado.')));
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _scaffold('Pix por aproximação', [
+        const Icon(Icons.contactless_outlined,
+            color: CoresGalaxy.dourado, size: 52),
+        const SizedBox(height: 12),
+        _titulo('Pix por aproximação'),
+        const SizedBox(height: 12),
+        _corpo(ConteudoGalaxy.pixAproximacao),
+        const SizedBox(height: 20),
+        _cartao([
+          const Text('Como funciona',
+              style: TextStyle(
+                  color: CoresGalaxy.texto,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 17)),
+          const SizedBox(height: 10),
+          _corpo('1. NFC ligado no celular e internet funcionando.\n'
+              '2. Maquininha habilitada pra Pix por aproximação.\n'
+              '3. Encosta o celular, confere o valor no visor e '
+              'autentica com senha ou biometria — toda vez.\n'
+              '4. Em evento e multidão, celular travado no bolso: '
+              'aproximação só com autenticação tua.'),
+        ]),
+        const SizedBox(height: 16),
+        _cartao([
+          const Text('Teu limite por aproximação (simulado)',
+              style: TextStyle(
+                  color: CoresGalaxy.texto, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 10),
+          Wrap(spacing: 10, runSpacing: 10, children: [
+            for (final v in const [50.0, 100.0, 200.0, 500.0])
+              ChoiceChip(
+                label: Text(reais(v)),
+                selected: cache.limitePixAproximacao == v,
+                selectedColor: CoresGalaxy.dourado,
+                backgroundColor: CoresGalaxy.superficie,
+                side: const BorderSide(color: CoresGalaxy.borda),
+                labelStyle: TextStyle(
+                    color: cache.limitePixAproximacao == v
+                        ? CoresGalaxy.fundoEscuro
+                        : CoresGalaxy.texto,
+                    fontWeight: FontWeight.w600),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 14, vertical: 12),
+                onSelected: (_) async {
+                  setState(() => cache.limitePixAproximacao = v);
+                  await cache.salvar();
+                },
+              ),
+          ]),
+          const SizedBox(height: 12),
+          Text(
+            cache.foraDoWifiConfiavel
+                ? 'Órbita Segura ligada fora do Wi-Fi de confiança: '
+                    'vale o menor limite, ${reais(limiteEfetivo)}.'
+                : 'Limite valendo nesta simulação: '
+                    '${reais(limiteEfetivo)} por transação.',
+            style: const TextStyle(
+                color: CoresGalaxy.ciano,
+                height: 1.45,
+                fontWeight: FontWeight.w600),
+          ),
+        ]),
+        const SizedBox(height: 16),
+        _cartao([
+          const Text('Testar agora (simulado)',
+              style: TextStyle(
+                  color: CoresGalaxy.texto, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 10),
+          Wrap(spacing: 10, runSpacing: 10, children: [
+            for (final v in const [10.0, 25.0, 50.0])
+              ChoiceChip(
+                label: Text(reais(v)),
+                selected: valor == v,
+                selectedColor: CoresGalaxy.dourado,
+                backgroundColor: CoresGalaxy.superficie,
+                side: const BorderSide(color: CoresGalaxy.borda),
+                labelStyle: TextStyle(
+                    color: valor == v
+                        ? CoresGalaxy.fundoEscuro
+                        : CoresGalaxy.texto,
+                    fontWeight: FontWeight.w600),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 14, vertical: 12),
+                onSelected: (_) => setState(() => valor = v),
+              ),
+          ]),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _simular,
+              icon: const Icon(Icons.contactless_outlined),
+              label: const Text('Simular aproximação na maquininha'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+              'Atalho: este botão fica na tela inicial, em Tudo num '
+              'lugar só > Pix aproximação. Atalho na tela inicial do '
+              'celular só quando a conta real existir.',
+              style: TextStyle(color: CoresGalaxy.suave, height: 1.45)),
+        ]),
+      ]);
+}
+
+void abrirPixAproximacao(BuildContext context) {
+  Navigator.of(context).push(MaterialPageRoute<void>(
+    builder: (_) => const PaginaPixAproximacao(),
   ));
 }

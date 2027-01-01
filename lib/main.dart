@@ -2658,6 +2658,8 @@ class _InicioTabState extends State<InicioTab> {
       (Icons.credit_card_outlined, 'Cartão', () => widget.irPara(2)),
       (Icons.bolt, 'Pix e transferências',
           () => _acaoSimulada(context, 'Pix')),
+      (Icons.contactless_outlined, 'Pix aproximação',
+          () => abrirPixAproximacao(context)),
       (Icons.receipt_outlined, 'Pagamentos',
           () => _acaoSimulada(context, 'Pagar boleto')),
       (Icons.shopping_bag_outlined, 'Compras', () => widget.irPara(2)),
@@ -3799,6 +3801,10 @@ class AjudaTab extends StatelessWidget {
       'Começa guardando um pouco toda semana no Cofrinho Galaxy, com meta chamada "reserva", e mira com o tempo alguns meses das despesas essenciais. Mais dicas na área "Seu dinheiro", aqui na Ajuda. Educação geral, sem promessa de rendimento.'
     ),
     (
+      'O que é Pix por aproximação?',
+      'É pagar encostando o celular na maquininha, sem ler QR: precisa de NFC ligado, internet e maquininha habilitada, e toda transação pede senha ou biometria. Nem todo celular tem NFC — confere em Configurações > Conexões. Aqui no Galaxy Pay é simulação, em Início > Tudo num lugar só > Pix aproximação.'
+    ),
+    (
       'Login e desbloqueio são seguros?',
       'Login é CPF + tua senha. Se quiser, liga biometria ou senha do telefone em Início > Desbloqueio do aparelho. Nunca pedimos senha ou código fora do app.'
     ),
@@ -4057,6 +4063,10 @@ class _BotAssistenteState extends State<BotAssistente> {
       setState(() => mensagens.add((bot: false, texto: q)));
       _humano();
       return;
+    } else if (lower.contains('aproxima') || lower.contains('nfc')) {
+      resposta = ConteudoGalaxy.pixAproximacao +
+          ' Testa em Início > Tudo num lugar só > Pix aproximação, '
+          'com limite do teu jeito ligado à Órbita Segura.';
     } else if (respostaDigital != null) {
       resposta = respostaDigital;
     } else if (respostaDinheiro != null) {
@@ -4235,6 +4245,7 @@ class _BotAssistenteState extends State<BotAssistente> {
               'Pix em dobro é verdade?',
               'Como monto minha reserva de emergência?',
               'Como gastar menos?',
+              'Pix por aproximação, como funciona?',
               'Quero falar com uma pessoa'
             ])
               Padding(
