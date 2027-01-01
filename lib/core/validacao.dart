@@ -1,11 +1,22 @@
 // Core: validação pura, sem UI (flutter-architecting-apps: lógica fora dos widgets).
 import 'dart:math';
 
-bool senhaValida(String s) =>
-    s.length >= 8 &&
-    RegExp(r'[A-Za-z]').hasMatch(s) &&
-    RegExp(r'[0-9]').hasMatch(s) &&
-    RegExp(r'[^A-Za-z0-9]').hasMatch(s);
+/// Regra obrigatória da senha Galaxy Pay:
+/// primeira letra maiúscula, resto das letras minúsculo,
+/// pelo menos um número e um símbolo, mínimo 8 caracteres.
+/// Ex.: Galaxy123!
+bool senhaValida(String s) {
+  if (s.length < 8) return false;
+  if (!RegExp(r'^[A-ZÀ-ÖØ-Þ]').hasMatch(s)) return false;
+  final resto = s.substring(1);
+  if (RegExp(r'[A-ZÀ-ÖØ-Þ]').hasMatch(resto)) return false;
+  return RegExp(r'[a-zà-öø-ÿ]').hasMatch(resto) &&
+      RegExp(r'[0-9]').hasMatch(s) &&
+      RegExp(r'[^A-Za-zÀ-ÖØ-öø-ÿ0-9]').hasMatch(s);
+}
+
+const regraSenhaTexto =
+    'Senha: primeira letra maiúscula, resto minúsculo, com número e símbolo. Ex.: Galaxy123!';
 
 bool cepValido(String s) => s.replaceAll(RegExp(r'\D'), '').length == 8;
 

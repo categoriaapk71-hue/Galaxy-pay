@@ -6,11 +6,13 @@ import 'package:galaxy_pay/data/conta.dart';
 import 'package:galaxy_pay/main.dart';
 
 void main() {
-  test('senha valida exige 8, letra, numero e simbolo', () {
-    expect(senhaValida('teste123!'), isTrue);
-    expect(senhaValida('curta1!'), isFalse);
-    expect(senhaValida('semnumero!'), isFalse);
-    expect(senhaValida('semsimbolo1'), isFalse);
+  test('senha: primeira maiuscula, resto minusculo, numero e simbolo', () {
+    expect(senhaValida('Galaxy123!'), isTrue);
+    expect(senhaValida('galaxy123!'), isFalse); // primeira minúscula
+    expect(senhaValida('GALaxy123!'), isFalse); // maiúscula no resto
+    expect(senhaValida('Galaxy123'), isFalse); // sem símbolo
+    expect(senhaValida('Galaxyabc!'), isFalse); // sem número
+    expect(senhaValida('Gala1!'), isFalse); // curta
   });
   test('cep valido tem 8 digitos', () {
     expect(cepValido('21061700'), isTrue);

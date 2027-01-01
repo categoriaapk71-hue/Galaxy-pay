@@ -304,8 +304,7 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
     if (!senhaValida(senha.text)) {
-      setState(() =>
-          erro = 'Senha: mínimo 8 caracteres, com letra, número e símbolo.');
+      setState(() => erro = regraSenhaTexto);
       return;
     }
     final digitos = cpf.text.replaceAll(RegExp(r'\D'), '');
@@ -756,8 +755,7 @@ class _CadastroPageState extends State<CadastroPage> {
       setState(() => etapa = 2);
     } else if (etapa == 2) {
       if (!senhaValida(senha.text)) {
-        setState(() =>
-            erro = 'Senha: mínimo 8 caracteres, com letra, número e símbolo.');
+        setState(() => erro = regraSenhaTexto);
         return;
       }
       if (confirmarSenha.text != senha.text) {
@@ -1206,21 +1204,32 @@ class _CadastroPageState extends State<CadastroPage> {
                           const SizedBox(height: 20),
                           CampoSenha(
                             controller: senha,
-                            validator: (v) => senhaValida(v ?? '')
-                                ? null
-                                : 'Mínimo 8 caracteres, com letra, número e símbolo.',
+                            validator: (v) =>
+                                senhaValida(v ?? '') ? null : regraSenhaTexto,
                             label: 'Crie tua senha',
                             claro: true,
                             onChanged: (_) => setState(() {}),
                           ),
                           const SizedBox(height: 16),
                           regraSenha('Pelo menos 8 caracteres', s.length >= 8),
+                          regraSenha('Primeira letra maiúscula',
+                              RegExp(r'^[A-ZÀ-ÖØ-Þ]').hasMatch(s)),
                           regraSenha(
-                              'Uma letra e um número',
-                              RegExp(r'[A-Za-z]').hasMatch(s) &&
-                                  RegExp(r'[0-9]').hasMatch(s)),
+                              'Resto das letras minúsculo',
+                              s.length > 1 &&
+                                  !RegExp(r'[A-ZÀ-ÖØ-Þ]')
+                                      .hasMatch(s.substring(1)) &&
+                                  RegExp(r'[a-zà-öø-ÿ]')
+                                      .hasMatch(s.substring(1))),
+                          regraSenha('Um número', RegExp(r'[0-9]').hasMatch(s)),
                           regraSenha('Um símbolo, tipo ! ou @',
-                              RegExp(r'[^A-Za-z0-9]').hasMatch(s)),
+                              RegExp(r'[^A-Za-zÀ-ÖØ-öø-ÿ0-9]').hasMatch(s)),
+                          const Padding(
+                            padding: EdgeInsets.only(top: 4, bottom: 4),
+                            child: Text('Exemplo: Galaxy123!',
+                                style:
+                                    TextStyle(color: suaveClaro, fontSize: 13)),
+                          ),
                           const SizedBox(height: 14),
                           CampoSenha(
                             controller: confirmarSenha,
