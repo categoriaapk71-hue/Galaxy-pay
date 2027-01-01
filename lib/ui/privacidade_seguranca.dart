@@ -162,6 +162,45 @@ abstract final class PrivacidadeSeguranca {
           'Guarda teu protocolo pra acompanhar o caso sem repetir tudo.',
     ),
     (
+      'Órbita Segura fora de casa',
+      'A Órbita Segura é nossa camada extra fora de casa: fora do teu '
+          'Wi-Fi de confiança, o limite de Pix e transferência fica menor '
+          'e o boleto tem um teto, pra limitar o estrago se pegarem teu '
+          'celular na rua. Neste protótipo é simulação e o app não lê o '
+          'nome real da tua rede — tu só marca a preferência no aparelho. '
+          'Liga ou desliga em Início > Tudo num lugar só > Segurança.',
+    ),
+    (
+      'Wi-Fi público e cartão salvo',
+      'Evita conta de banco e Pix em Wi-Fi público; prefere dados móveis '
+          'ou o Wi-Fi de casa e confere o nome exato da rede. Nunca salva '
+          'número de cartão em site, bloco de notas ou foto. Usa o cartão '
+          'virtual dentro do app, que bloqueia na hora na aba Cartão.',
+    ),
+    (
+      'Celular roubado ou perdido',
+      'Apaga o aparelho à distância (Android: Encontre Meu Dispositivo; '
+          'iPhone: app Buscar), bloqueia cartão e conta, avisa teus '
+          'outros bancos e a operadora, troca as senhas importantes e faz '
+          'boletim de ocorrência. Guia passo a passo em Ajuda > Celular '
+          'roubado ou perdido, com canal oficial, protocolo e pessoa real.',
+    ),
+    (
+      'Baixa só o aplicativo oficial',
+      'Baixa o Galaxy Pay só da loja oficial do teu aparelho, conferindo '
+          'o desenvolvedor. Nesta fase de teste, o APK só vem pelo canal '
+          'oficial do Kleyson. APK fora da loja é risco: aplicativo falso '
+          'com nossa marca pode roubar tua senha. Na dúvida, pergunta em '
+          '$contato antes de instalar.',
+    ),
+    (
+      'Avisos do teu jeito',
+      'Tu escolhe ser avisado no app, no WhatsApp ou por e-mail, e de '
+          'quê: transações, compras no cartão e segurança. Neste '
+          'protótipo a escolha fica só no teu aparelho e nenhum aviso '
+          'real é enviado. Ajusta em Ajuda > Notificações.',
+    ),
+    (
       'Sem promessa milagrosa',
       'A gente não promete proteção absoluta nem rendimento, ganho fácil ou '
           'limite garantido. Segurança é trabalho dos dois lados: a gente cuida '

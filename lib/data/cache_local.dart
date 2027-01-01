@@ -44,6 +44,35 @@ class CacheLocal {
   // Só a escolha, nunca biometria nem senha do aparelho.
   String desbloqueio = '';
 
+  // Órbita Segura (simulada): preferência local, SEM coletar nome real
+  // de rede Wi-Fi (SSID). Só a escolha do cliente neste aparelho.
+  bool orbitaSeguraAtiva = false;
+  bool wifiCasaConfiavel = false;
+  bool agoraNoWifiConfiavel = true;
+  double limitePixForaDeCasa = 200;
+  double tetoBoletoForaDeCasa = 500;
+
+  /// True quando a regra de limite menor deve valer na simulação.
+  bool get foraDoWifiConfiavel => orbitaSeguraAtiva && !agoraNoWifiConfiavel;
+
+  // Preferências de notificação por canal x tipo, só neste aparelho.
+  // Nenhum aviso real é enviado no protótipo.
+  final Map<String, bool> _notificacoes = {
+    'app:transacao': true,
+    'app:compra_cartao': true,
+    'app:seguranca': true,
+    'whatsapp:transacao': false,
+    'whatsapp:compra_cartao': false,
+    'whatsapp:seguranca': true,
+    'email:transacao': false,
+    'email:compra_cartao': false,
+    'email:seguranca': true,
+  };
+  bool notificacao(String canal, String tipo) =>
+      _notificacoes['$canal:$tipo'] ?? false;
+  void definirNotificacao(String canal, String tipo, bool ligado) =>
+      _notificacoes['$canal:$tipo'] = ligado;
+
   File get _arquivo =>
       File('${Directory.systemTemp.path}/galaxy_pay_cache.json');
 
@@ -58,6 +87,31 @@ class CacheLocal {
       if (estilo is String) estiloCartao = estilo;
       final desb = dados['desbloqueio'];
       if (desb is String) desbloqueio = desb;
+      if (dados['orbitaSeguraAtiva'] is bool) {
+        orbitaSeguraAtiva = dados['orbitaSeguraAtiva'] as bool;
+      }
+      if (dados['wifiCasaConfiavel'] is bool) {
+        wifiCasaConfiavel = dados['wifiCasaConfiavel'] as bool;
+      }
+      if (dados['agoraNoWifiConfiavel'] is bool) {
+        agoraNoWifiConfiavel = dados['agoraNoWifiConfiavel'] as bool;
+      }
+      if (dados['limitePixForaDeCasa'] is num) {
+        limitePixForaDeCasa =
+            (dados['limitePixForaDeCasa'] as num).toDouble();
+      }
+      if (dados['tetoBoletoForaDeCasa'] is num) {
+        tetoBoletoForaDeCasa =
+            (dados['tetoBoletoForaDeCasa'] as num).toDouble();
+      }
+      final notif = dados['notificacoes'];
+      if (notif is Map<String, dynamic>) {
+        notif.forEach((k, v) {
+          if (v is bool && _notificacoes.containsKey(k)) {
+            _notificacoes[k] = v;
+          }
+        });
+      }
     } catch (_) {
       // Cache corrompido não pode travar o app: começa vazio.
     }
@@ -69,6 +123,12 @@ class CacheLocal {
         'cep': cep.paraJson(),
         'estiloCartao': estiloCartao,
         'desbloqueio': desbloqueio,
+        'orbitaSeguraAtiva': orbitaSeguraAtiva,
+        'wifiCasaConfiavel': wifiCasaConfiavel,
+        'agoraNoWifiConfiavel': agoraNoWifiConfiavel,
+        'limitePixForaDeCasa': limitePixForaDeCasa,
+        'tetoBoletoForaDeCasa': tetoBoletoForaDeCasa,
+        'notificacoes': _notificacoes,
       }));
     } catch (_) {
       // Sem cache o app continua funcionando online.

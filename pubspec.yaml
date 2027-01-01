@@ -1,7 +1,7 @@
 name: galaxy_pay
 description: "Galaxy Pay - abertura de conta do cliente em prototipo simulado, sem dinheiro real."
 publish_to: 'none'
-version: 1.0.3+15
+version: 1.0.4+16
 environment:
   sdk: ^3.5.4
 dependencies:

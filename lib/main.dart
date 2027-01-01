@@ -11,6 +11,7 @@ import 'ui/animacao.dart';
 import 'ui/estado_app.dart';
 import 'ui/privacidade_seguranca.dart';
 import 'ui/tema.dart';
+import 'ui/tudo_num_lugar.dart';
 
 export 'core/validacao.dart';
 
@@ -69,7 +70,7 @@ class GalaxyPayApp extends StatelessWidget {
             conta.usuario.isEmpty ? const LoginPage() : const ShellPage(),
           Rotas.ajuda => conta.usuario.isEmpty
               ? const LoginPage()
-              : const ShellPage(abaInicial: 2),
+              : const ShellPage(abaInicial: 3),
           Rotas.openFinance =>
             conta.usuario.isEmpty ? const LoginPage() : const OpenFinancePage(),
           _ => const LoginPage(),
@@ -2378,6 +2379,8 @@ class _InicioTabState extends State<InicioTab> {
           _atalho(Icons.help_outline, 'Ajuda', () => widget.irPara(3)),
         ]),
         const SizedBox(height: 24),
+        _tudoNumLugar(),
+        const SizedBox(height: 24),
         const ConfigDesbloqueio(),
         const SizedBox(height: 24),
         const Text('Pra você',
@@ -2642,6 +2645,112 @@ class _InicioTabState extends State<InicioTab> {
         ),
       );
 
+  /// Hub "Tudo num lugar só": conta, cartão, Pix, pagamentos, compras,
+  /// segurança, metas e suporte nas telas reais do app; seguros,
+  /// investimentos e empréstimo só como "em breve com parceiro
+  /// autorizado", sem promessa de rendimento nem de aprovação.
+  Widget _tudoNumLugar() {
+    final itens = <(IconData, String, VoidCallback)>[
+      (Icons.account_balance_wallet_outlined, 'Conta e extrato',
+          () => widget.irPara(1)),
+      (Icons.credit_card_outlined, 'Cartão', () => widget.irPara(2)),
+      (Icons.bolt, 'Pix e transferências',
+          () => _acaoSimulada(context, 'Pix')),
+      (Icons.receipt_outlined, 'Pagamentos',
+          () => _acaoSimulada(context, 'Pagar boleto')),
+      (Icons.shopping_bag_outlined, 'Compras', () => widget.irPara(2)),
+      (Icons.phone_iphone_outlined, 'Recarga',
+          () => _acaoSimulada(context, 'Recarga')),
+      (Icons.savings_outlined, 'Metas e cofrinho', _cofrinho),
+      (Icons.radar_outlined, 'Segurança', () => abrirOrbitaSegura(context)),
+      (Icons.notifications_outlined, 'Notificações',
+          () => abrirNotificacoes(context)),
+      (
+        Icons.health_and_safety_outlined,
+        'Seguros',
+        () => abrirEmBreve(context, 'Seguros',
+            Icons.health_and_safety_outlined, ConteudoGalaxy.emBreveSeguros)
+      ),
+      (
+        Icons.trending_up_outlined,
+        'Investimentos',
+        () => abrirEmBreve(context, 'Investimentos',
+            Icons.trending_up_outlined,
+            ConteudoGalaxy.emBreveInvestimentos)
+      ),
+      (
+        Icons.handshake_outlined,
+        'Empréstimo',
+        () => abrirEmBreve(context, 'Empréstimo',
+            Icons.handshake_outlined, ConteudoGalaxy.emBreveEmprestimo)
+      ),
+      (
+        Icons.phonelink_erase_outlined,
+        'Celular roubado',
+        () => abrirCelularRoubado(context, aoBloquearCartoes: () {
+              setState(() {
+                conta.cartaoBloqueado = true;
+                conta.virtualBloqueado = true;
+              });
+            })
+      ),
+      (Icons.verified_outlined, 'App oficial',
+          () => abrirBaixarOficial(context)),
+      (Icons.help_outline, 'Ajuda e suporte', () => widget.irPara(3)),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('Tudo num lugar só',
+          style: TextStyle(
+              fontSize: 18, fontWeight: FontWeight.bold, color: texto)),
+      const SizedBox(height: 4),
+      const Text(
+          'Conta, cartão, Pix, pagamentos, compras, segurança, metas e '
+          'suporte na tua órbita. Seguros, investimentos e empréstimo: '
+          'em breve, com parceiro autorizado.',
+          style: TextStyle(color: suave, height: 1.4)),
+      const SizedBox(height: 12),
+      GridView.count(
+        crossAxisCount: 3,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 0.92,
+        children: [
+          for (final (icone, rotulo, onTap) in itens)
+            Semantics(
+              button: true,
+              label: rotulo,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                      color: superficie,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: CoresGalaxy.borda)),
+                  child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(icone, color: ciano, size: 28),
+                        const SizedBox(height: 8),
+                        Text(rotulo,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                color: texto,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                height: 1.25)),
+                      ]),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ]);
+  }
+
   void _notificacoes() {
     showModalBottomSheet<void>(
       context: context,
@@ -2755,7 +2864,8 @@ class _InicioTabState extends State<InicioTab> {
           borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       builder: (ctx) => Padding(
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text('Opções',
               style: TextStyle(
                   color: texto, fontSize: 24, fontWeight: FontWeight.bold)),
@@ -2789,6 +2899,56 @@ class _InicioTabState extends State<InicioTab> {
                       'Desce na tela inicial até “Desbloqueio do aparelho”.')));
             },
           ),
+          for (final (icone, titulo, subtitulo, abrir) in [
+            (
+              Icons.radar_outlined,
+              'Órbita Segura',
+              'Limite menor fora do Wi-Fi de confiança (simulado)',
+              abrirOrbitaSegura
+            ),
+            (
+              Icons.notifications_outlined,
+              'Notificações',
+              'Avisos por app, WhatsApp e e-mail, do teu jeito',
+              abrirNotificacoes
+            ),
+            (
+              Icons.verified_outlined,
+              'Baixar o app oficial',
+              'Só loja oficial ou canal oficial do Kleyson',
+              abrirBaixarOficial
+            ),
+          ])
+            ListTile(
+              leading: Icon(icone, color: ciano),
+              title: Text(titulo, style: const TextStyle(color: texto)),
+              subtitle: Text(subtitulo,
+                  style: const TextStyle(color: suave, height: 1.4)),
+              trailing: const Icon(Icons.chevron_right, color: suave),
+              minTileHeight: 56,
+              onTap: () {
+                Navigator.pop(ctx);
+                abrir(context);
+              },
+            ),
+          ListTile(
+            leading: const Icon(Icons.phonelink_erase_outlined, color: dourado),
+            title: const Text('Celular roubado ou perdido',
+                style: TextStyle(color: texto)),
+            subtitle: const Text('Guia passo a passo e bloqueio de cartões',
+                style: TextStyle(color: suave, height: 1.4)),
+            trailing: const Icon(Icons.chevron_right, color: suave),
+            minTileHeight: 56,
+            onTap: () {
+              Navigator.pop(ctx);
+              abrirCelularRoubado(context, aoBloquearCartoes: () {
+                setState(() {
+                  conta.cartaoBloqueado = true;
+                  conta.virtualBloqueado = true;
+                });
+              });
+            },
+          ),
           ListTile(
             leading: const Icon(Icons.logout, color: erroCor),
             title: const Text('Sair da conta', style: TextStyle(color: texto)),
@@ -2800,7 +2960,7 @@ class _InicioTabState extends State<InicioTab> {
                   .pushNamedAndRemoveUntil(Rotas.login, (_) => false);
             },
           ),
-        ]),
+        ])),
       ),
     );
   }
@@ -2920,6 +3080,21 @@ class _InicioTabState extends State<InicioTab> {
                           .replaceAll('.', '')
                           .replaceAll(',', '.')) ??
                       0;
+                  // Órbita Segura (simulada): fora do Wi-Fi de confiança,
+                  // Pix/transferência e boleto têm teto menor.
+                  final cache = CacheLocal.instancia;
+                  if (cache.foraDoWifiConfiavel &&
+                      ((tipo == 'Pix' && v > cache.limitePixForaDeCasa) ||
+                          (tipo == 'Pagar boleto' &&
+                              v > cache.tetoBoletoForaDeCasa))) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(
+                            'Órbita Segura: fora do Wi-Fi de confiança, '
+                            '${tipo == 'Pix' ? 'Pix vai até ${reais(cache.limitePixForaDeCasa)}' : 'boleto vai até ${reais(cache.tetoBoletoForaDeCasa)}'} '
+                            'nesta simulação. Ajusta em Início > Tudo num '
+                            'lugar só > Segurança.')));
+                    return;
+                  }
                   final ok = switch (tipo) {
                     'Pix' => conta.pixSimulado(v, chaveIdempotencia: chaveIdempotencia),
                     'Pagar boleto' => conta.pagarBoletoSimulado(v, chaveIdempotencia: chaveIdempotencia),
@@ -3590,6 +3765,26 @@ class AjudaTab extends StatelessWidget {
       'Nunca. Nem o robozinho. Se alguém pedir senha, código, CPF completo ou número de cartão em nome do Galaxy Pay, é golpe. Lê os “Termos de segurança” aqui na Ajuda.'
     ),
     (
+      'O que é a Órbita Segura?',
+      'É a camada extra fora de casa: fora do teu Wi-Fi de confiança, o limite de Pix e transferência fica menor e o boleto tem teto. Neste protótipo é simulação e o app não lê o nome real da tua rede. Liga em Início > Tudo num lugar só > Segurança.'
+    ),
+    (
+      'Celular roubado ou perdido, e agora?',
+      'Apaga o aparelho à distância (Android: Encontre Meu Dispositivo; iPhone: app Buscar), bloqueia os cartões na aba Cartão, avisa teus outros bancos e a operadora, troca as senhas e faz boletim de ocorrência. Guia completo aqui na Ajuda, em "Celular roubado ou perdido".'
+    ),
+    (
+      'Como escolho meus avisos?',
+      'Em Ajuda > Notificações tu escolhe canal (app, WhatsApp ou e-mail) e tipo (transações, compras no cartão, segurança). Neste protótipo a escolha fica só no teu aparelho e nenhum aviso real é enviado.'
+    ),
+    (
+      'Tem seguro, investimento ou empréstimo?',
+      'Ainda não: em breve, só com parceiro autorizado e contrato assinado. Sem promessa de rendimento nem de aprovação, e ninguém pode cobrar taxa pra liberar crédito em nome do Galaxy Pay.'
+    ),
+    (
+      'Onde baixo o aplicativo oficial?',
+      'Só da loja oficial do teu aparelho, conferindo o desenvolvedor. Nesta fase de teste, o APK só vem pelo canal oficial do Kleyson. APK de link estranho com nossa marca é risco de golpe: não instala.'
+    ),
+    (
       'Login e desbloqueio são seguros?',
       'Login é CPF + tua senha. Se quiser, liga biometria ou senha do telefone em Início > Desbloqueio do aparelho. Nunca pedimos senha ou código fora do app.'
     ),
@@ -3638,6 +3833,60 @@ class AjudaTab extends StatelessWidget {
                     style: TextStyle(color: suave, height: 1.4)),
                 trailing: const Icon(Icons.chevron_right, color: suave),
                 onTap: () => abrirSeguranca(context),
+              ),
+              const Divider(color: CoresGalaxy.borda, height: 1),
+              ListTile(
+                leading: const Icon(Icons.radar_outlined, color: ciano),
+                title: const Text('Órbita Segura',
+                    style:
+                        TextStyle(color: texto, fontWeight: FontWeight.w600)),
+                subtitle: const Text(
+                    'Limite menor de Pix e teto de boleto fora do Wi-Fi de confiança (simulado).',
+                    style: TextStyle(color: suave, height: 1.4)),
+                trailing: const Icon(Icons.chevron_right, color: suave),
+                onTap: () => abrirOrbitaSegura(context),
+              ),
+              const Divider(color: CoresGalaxy.borda, height: 1),
+              ListTile(
+                leading:
+                    const Icon(Icons.notifications_outlined, color: ciano),
+                title: const Text('Notificações',
+                    style:
+                        TextStyle(color: texto, fontWeight: FontWeight.w600)),
+                subtitle: const Text(
+                    'Avisos por app, WhatsApp e e-mail, do teu jeito. Só neste aparelho.',
+                    style: TextStyle(color: suave, height: 1.4)),
+                trailing: const Icon(Icons.chevron_right, color: suave),
+                onTap: () => abrirNotificacoes(context),
+              ),
+              const Divider(color: CoresGalaxy.borda, height: 1),
+              ListTile(
+                leading: const Icon(Icons.phonelink_erase_outlined,
+                    color: dourado),
+                title: const Text('Celular roubado ou perdido',
+                    style:
+                        TextStyle(color: texto, fontWeight: FontWeight.w600)),
+                subtitle: const Text(
+                    'Apagar à distância, bloquear cartões e conta, protocolo e pessoa real.',
+                    style: TextStyle(color: suave, height: 1.4)),
+                trailing: const Icon(Icons.chevron_right, color: suave),
+                onTap: () => abrirCelularRoubado(context,
+                    aoBloquearCartoes: () {
+                      conta.cartaoBloqueado = true;
+                      conta.virtualBloqueado = true;
+                    }),
+              ),
+              const Divider(color: CoresGalaxy.borda, height: 1),
+              ListTile(
+                leading: const Icon(Icons.verified_outlined, color: ciano),
+                title: const Text('Baixar o app oficial',
+                    style:
+                        TextStyle(color: texto, fontWeight: FontWeight.w600)),
+                subtitle: const Text(
+                    'Só loja oficial ou canal oficial do Kleyson. Cuidado com APK falso.',
+                    style: TextStyle(color: suave, height: 1.4)),
+                trailing: const Icon(Icons.chevron_right, color: suave),
+                onTap: () => abrirBaixarOficial(context),
               ),
             ]),
           ),
@@ -3768,6 +4017,46 @@ class _BotAssistenteState extends State<BotAssistente> {
       setState(() => mensagens.add((bot: false, texto: q)));
       _humano();
       return;
+    } else if (lower.contains('roubado') ||
+        lower.contains('roubaram') ||
+        lower.contains('furto') ||
+        lower.contains('perdi o celular') ||
+        lower.contains('celular perdido') ||
+        lower.contains('apagar o celular') ||
+        lower.contains('apagar à distância') ||
+        lower.contains('apagar a distancia')) {
+      resposta = ConteudoGalaxy.celularRoubadoResumo;
+    } else if (lower.contains('órbita segura') ||
+        lower.contains('orbita segura') ||
+        lower.contains('fora de casa') ||
+        lower.contains('wifi de confiança') ||
+        lower.contains('wi-fi de confiança') ||
+        lower.contains('wifi de confianca') ||
+        lower.contains('wi-fi de confianca')) {
+      resposta = ConteudoGalaxy.orbitaSeguraExplicacao;
+    } else if (lower.contains('wi-fi') ||
+        lower.contains('wifi') ||
+        lower.contains('rede pública') ||
+        lower.contains('rede publica')) {
+      resposta = ConteudoGalaxy.wifiSeguro;
+    } else if (lower.contains('notifica') ||
+        lower.contains('alerta') ||
+        lower.contains('avisos') ||
+        lower.contains('aviso')) {
+      resposta = ConteudoGalaxy.notificacoesExplicacao;
+    } else if (lower.contains('seguro')) {
+      resposta = ConteudoGalaxy.emBreveSeguros;
+    } else if (lower.contains('invest')) {
+      resposta = ConteudoGalaxy.emBreveInvestimentos;
+    } else if (lower.contains('emprést') || lower.contains('emprest')) {
+      resposta = ConteudoGalaxy.emBreveEmprestimo;
+    } else if (lower.contains('baixar') ||
+        lower.contains('apk') ||
+        lower.contains('loja oficial') ||
+        lower.contains('app falso') ||
+        lower.contains('aplicativo falso') ||
+        lower.contains('instalar')) {
+      resposta = ConteudoGalaxy.baixarOficial;
     } else if (lower.contains('privacidade') ||
         lower.contains('meus dados') ||
         lower.contains('lgpd') ||
@@ -3892,6 +4181,11 @@ class _BotAssistenteState extends State<BotAssistente> {
               'Como bloqueio o cartão?',
               'Quais dados vocês guardam de mim? Privacidade',
               'Termos de segurança',
+              'Celular roubado, e agora?',
+              'O que é a Órbita Segura?',
+              'Como escolho as notificações?',
+              'Tem seguro ou investimento?',
+              'Onde baixo o app oficial?',
               'Quero falar com uma pessoa'
             ])
               Padding(

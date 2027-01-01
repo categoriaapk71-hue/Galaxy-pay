@@ -6,6 +6,7 @@ import 'package:galaxy_pay/data/conta.dart';
 import 'package:galaxy_pay/data/contrato_api.dart';
 import 'package:galaxy_pay/main.dart';
 import 'package:galaxy_pay/ui/privacidade_seguranca.dart';
+import 'package:galaxy_pay/ui/tudo_num_lugar.dart';
 
 void main() {
   test('senha: primeira maiuscula, resto minusculo, numero e simbolo', () {
@@ -228,5 +229,91 @@ void main() {
     await tester.tap(find.text('Política de privacidade').first);
     await tester.pumpAndSettle();
     expect(find.textContaining('Primeiro, a verdade'), findsOneWidget);
+  });
+
+  test('tudo num lugar so: em breve honesto, sem promessa nem marca alheia',
+      () {
+    for (final texto in [
+      ConteudoGalaxy.emBreveSeguros,
+      ConteudoGalaxy.emBreveInvestimentos,
+      ConteudoGalaxy.emBreveEmprestimo,
+    ]) {
+      expect(texto, contains('em breve'));
+      expect(texto, contains('parceiro autorizado'));
+      expect(texto, contains('simulado'));
+    }
+    expect(ConteudoGalaxy.emBreveInvestimentos,
+        contains('não promete ganho'));
+    expect(ConteudoGalaxy.emBreveEmprestimo,
+        contains('aprovação nunca é garantida'));
+    expect(ConteudoGalaxy.orbitaSeguraExplicacao, contains('Órbita Segura'));
+    expect(ConteudoGalaxy.orbitaSeguraExplicacao,
+        contains('NÃO lê o nome da tua rede'));
+    expect(ConteudoGalaxy.celularRoubadoResumo,
+        contains('categoriaapk71@gmail.com'));
+    expect(ConteudoGalaxy.celularRoubadoResumo, contains('protocolo'));
+    expect(ConteudoGalaxy.baixarOficial, contains('loja oficial'));
+    expect(ConteudoGalaxy.baixarOficial, contains('APK fora da loja é risco'));
+    expect(ConteudoGalaxy.wifiSeguro,
+        contains('nunca salva número de cartão'));
+    final tudo = [
+      ConteudoGalaxy.emBreveSeguros,
+      ConteudoGalaxy.emBreveInvestimentos,
+      ConteudoGalaxy.emBreveEmprestimo,
+      ConteudoGalaxy.orbitaSeguraExplicacao,
+      ConteudoGalaxy.celularRoubadoResumo,
+      ConteudoGalaxy.baixarOficial,
+      ConteudoGalaxy.wifiSeguro,
+      ConteudoGalaxy.notificacoesExplicacao,
+    ].join(' ');
+    expect(tudo.toLowerCase(), isNot(contains('nubank')));
+    expect(tudo, isNot(contains('Modo Rua')));
+  });
+  test('orbita segura e notificacoes sao preferencia local', () {
+    final cache = CacheLocal.instancia;
+    cache.orbitaSeguraAtiva = true;
+    cache.agoraNoWifiConfiavel = false;
+    expect(cache.foraDoWifiConfiavel, isTrue);
+    cache.agoraNoWifiConfiavel = true;
+    expect(cache.foraDoWifiConfiavel, isFalse);
+    cache.orbitaSeguraAtiva = false;
+    cache.definirNotificacao('whatsapp', 'transacao', true);
+    expect(cache.notificacao('whatsapp', 'transacao'), isTrue);
+    cache.definirNotificacao('whatsapp', 'transacao', false);
+    expect(cache.notificacao('email', 'seguranca'), isTrue);
+  });
+  testWidgets('home tem hub tudo num lugar so e ajuda tem guia de roubo',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: ShellPage()));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Tudo num lugar só'), 400,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Tudo num lugar só'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Seguros'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Investimentos'), findsWidgets);
+    expect(find.text('Empréstimo'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('ajuda abre guia celular roubado e orbita segura',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: AjudaTab()));
+    await tester.pumpAndSettle();
+    expect(find.text('Órbita Segura'), findsWidgets);
+    expect(find.text('Notificações'), findsWidgets);
+    expect(find.text('Celular roubado ou perdido'), findsWidgets);
+    expect(find.text('Baixar o app oficial'), findsWidgets);
+    await tester.tap(find.text('Celular roubado ou perdido').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Apaga o celular'), findsWidgets);
+    expect(find.textContaining('categoriaapk71@gmail.com'), findsWidgets);
   });
 }
