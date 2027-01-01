@@ -7,8 +7,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  galaxy_cofre:
-    path: plugins/galaxy_cofre
 dev_dependencies:
   flutter_test:
     sdk: flutter
