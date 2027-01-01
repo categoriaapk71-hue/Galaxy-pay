@@ -15,6 +15,7 @@ import 'ui/privacidade_seguranca.dart';
 import 'ui/tema.dart';
 import 'ui/seguranca_digital.dart';
 import 'ui/seu_dinheiro.dart';
+import 'ui/sobre_galaxy.dart';
 import 'ui/tudo_num_lugar.dart';
 
 export 'core/validacao.dart';
@@ -2268,8 +2269,9 @@ class _InicioTabState extends State<InicioTab> {
   Widget build(BuildContext context) {
     final primeiroNome =
         conta.nome.isEmpty ? 'viajante' : conta.nome.split(' ').first;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+    return Stack(children: [
+      ListView(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 96),
       children: [
         Row(children: [
           const Orbita(tamanho: 44),
@@ -2466,7 +2468,23 @@ class _InicioTabState extends State<InicioTab> {
             ]),
           ),
       ],
-    );
+      ),
+      // Entrada fixa "Sobre" no canto inferior direito, leve e sem
+      // atrapalhar a navegação (Moto E13).
+      Positioned(
+        right: 16,
+        bottom: 16,
+        child: FilledButton.tonalIcon(
+          onPressed: () => abrirSobreGalaxy(context),
+          icon: const Icon(Icons.info_outline, size: 20),
+          label: const Text('Sobre'),
+          style: FilledButton.styleFrom(
+              minimumSize: const Size(56, 48),
+              backgroundColor: superficie2,
+              foregroundColor: dourado),
+        ),
+      ),
+    ]);
   }
 
   Widget _secaoCartoes() {
@@ -2710,6 +2728,8 @@ class _InicioTabState extends State<InicioTab> {
           () => abrirSegurancaDigital(context)),
       (Icons.rocket_launch_outlined, 'Conhecer o Galaxy',
           () => abrirConhecerGalaxy(context)),
+      (Icons.info_outline, 'Sobre a Galaxy Pay',
+          () => abrirSobreGalaxy(context)),
       (Icons.help_outline, 'Ajuda e suporte', () => widget.irPara(3)),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -3942,6 +3962,18 @@ class AjudaTab extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_right, color: suave),
                 onTap: () => abrirSeuDinheiro(context),
               ),
+              const Divider(color: CoresGalaxy.borda, height: 1),
+              ListTile(
+                leading: const Icon(Icons.info_outline, color: dourado),
+                title: const Text('Sobre a Galaxy Pay',
+                    style:
+                        TextStyle(color: texto, fontWeight: FontWeight.w600)),
+                subtitle: const Text(
+                    'Missão, quem somos, fase atual e valores. Sem número inventado.',
+                    style: TextStyle(color: suave, height: 1.4)),
+                trailing: const Icon(Icons.chevron_right, color: suave),
+                onTap: () => abrirSobreGalaxy(context),
+              ),
             ]),
           ),
           for (final (pergunta, resposta) in faqs)
@@ -4066,6 +4098,7 @@ class _BotAssistenteState extends State<BotAssistente> {
     final respostaDinheiro = SeuDinheiro.respostaBot(lower);
     final respostaModalidades = PixModalidades.respostaBot(lower);
     final respostaConhecer = ConhecerGalaxy.respostaBot(lower);
+    final respostaSobre = SobreGalaxy.respostaBot(lower);
     if (temSegredo) {
       resposta =
           'Para aí ✋ Nunca manda senha, código, CPF ou número de cartão pra ninguém, nem pra mim — isso é golpe. Apaguei da conversa e não guardei nada. Me conta só o problema, sem os números.';
@@ -4083,6 +4116,8 @@ class _BotAssistenteState extends State<BotAssistente> {
       resposta = respostaModalidades;
     } else if (respostaDigital != null) {
       resposta = respostaDigital;
+    } else if (respostaSobre != null) {
+      resposta = respostaSobre;
     } else if (respostaConhecer != null) {
       resposta = respostaConhecer;
     } else if (respostaDinheiro != null) {
@@ -4265,6 +4300,7 @@ class _BotAssistenteState extends State<BotAssistente> {
               'Pix agendado e automático, como funciona?',
               'Tem conta pra empresa ou MEI?',
               'Quais são os canais de atendimento?',
+              'Sobre a Galaxy Pay, quem criou?',
               'Quero falar com uma pessoa'
             ])
               Padding(

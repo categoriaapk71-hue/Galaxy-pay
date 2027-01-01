@@ -10,6 +10,7 @@ import 'package:galaxy_pay/ui/conhecer_galaxy.dart';
 import 'package:galaxy_pay/ui/privacidade_seguranca.dart';
 import 'package:galaxy_pay/ui/seguranca_digital.dart';
 import 'package:galaxy_pay/ui/seu_dinheiro.dart';
+import 'package:galaxy_pay/ui/sobre_galaxy.dart';
 import 'package:galaxy_pay/ui/tudo_num_lugar.dart';
 
 void main() {
@@ -517,6 +518,31 @@ void main() {
         scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     expect(find.text('Novidades Galaxy'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('sobre galaxy honesto, sem numero inventado', () {
+    expect(SobreGalaxy.missao, contains('trabalhador'));
+    expect(SobreGalaxy.quemSomos, contains('Kleyson'));
+    expect(SobreGalaxy.quemSomos, contains('31/12/2026'));
+    expect(SobreGalaxy.quemSomos, contains('Rio de Janeiro'));
+    expect(SobreGalaxy.faseAtual, contains('parceiro autorizado'));
+    expect(SobreGalaxy.faseAtual, contains('sem banco licenciado'));
+    expect(SobreGalaxy.respostaBot('sobre a galaxy pay'), isNotNull);
+    expect(SobreGalaxy.respostaBot('quem criou?'), isNotNull);
+    expect(SobreGalaxy.respostaBot('qual a missão?'), isNotNull);
+  });
+  testWidgets('botao sobre na inicial abre pagina sobre', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: ShellPage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Sobre'), findsWidgets);
+    await tester.tap(find.text('Sobre').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Sobre a Galaxy Pay'), findsWidgets);
+    expect(find.textContaining('Nossa missão'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 }
