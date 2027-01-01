@@ -2,7 +2,7 @@
 // Guarda cache da home (SDUI), saldo e extrato recentes cifrados
 // com AES-256-GCM no Android: a chave é gerada no aparelho e fica
 // no Android Keystore (cofre seguro), nunca escrita no código e
-// nunca vista pelo Dart (canal 'br.galaxypay/cofre', MainActivity).
+// nunca vista pelo Dart (canal 'br.galaxypay.galaxy_pay/cofre', MainActivity).
 // Sem internet o app abre do cache; operação local marca
 // pendenteSincronizacao e sincroniza quando a rede voltar.
 // NUNCA senha, CPF completo ou token. Cache pequeno (Moto E13).
@@ -154,7 +154,7 @@ class CacheLocal {
   void definirNotificacao(String canal, String tipo, bool ligado) =>
       _notificacoes['$canal:$tipo'] = ligado;
 
-  static const _cofre = MethodChannel('br.galaxypay/cofre');
+  static const _cofre = MethodChannel('br.galaxypay.galaxy_pay/cofre');
 
   /// Só pros testes/desktop sem Android Keystore: permite o
   /// arquivo temporário antigo. No aparelho fica sempre false e
@@ -261,7 +261,7 @@ class CacheLocal {
   Future<void> carregar() async {
     try {
       // 1) Cofre cifrado (Android Keystore) é a fonte oficial.
-      final cifrado = await _cofre.invokeMethod<String>('ler');
+      final cifrado = await _cofre.invokeMethod<String>('ler', {'chave': 'cache'});
       if (cifrado != null && cifrado.isNotEmpty) {
         _aplicarJson(jsonDecode(cifrado) as Map<String, dynamic>);
         return;
@@ -292,7 +292,7 @@ class CacheLocal {
   Future<bool> salvar() async {
     final texto = jsonEncode(paraJson());
     try {
-      final ok = await _cofre.invokeMethod<bool>('salvar', {'texto': texto});
+      final ok = await _cofre.invokeMethod<bool>('gravar', {'chave': 'cache', 'valor': texto});
       return ok ?? false;
     } on MissingPluginException {
       if (!permitirFallbackSemCofre) return false;
@@ -309,7 +309,7 @@ class CacheLocal {
 
   Future<void> apagar() async {
     try {
-      await _cofre.invokeMethod<bool>('apagar');
+      await _cofre.invokeMethod<bool>('apagar', {'chave': 'cache'});
     } catch (_) {}
     try {
       if (await _arquivoLegado.exists()) await _arquivoLegado.delete();

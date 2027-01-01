@@ -37,8 +37,9 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { chamada, resultado ->
                 try {
                     when (chamada.method) {
-                        "salvar" -> {
+                        "salvar", "gravar" -> {
                             val texto = chamada.argument<String>("texto")
+                                ?: chamada.argument<String>("valor")
                             if (texto == null) {
                                 resultado.error("argumento", "texto ausente", null)
                             } else {
@@ -127,7 +128,7 @@ class MainActivity : FlutterActivity() {
     }
 
     companion object {
-        private const val CANAL_COFRE = "br.galaxypay/cofre"
+        private const val CANAL_COFRE = "br.galaxypay.galaxy_pay/cofre"
         private const val ALIAS_CHAVE = "galaxy_cache_key"
     }
 }

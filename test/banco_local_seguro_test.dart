@@ -6,15 +6,15 @@ import 'package:galaxy_pay/data/conta.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const canal = MethodChannel('br.galaxypay/cofre');
+  const canal = MethodChannel('br.galaxypay.galaxy_pay/cofre');
   String? guardado;
 
   setUp(() {
     guardado = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(canal, (chamada) async {
-      if (chamada.method == 'salvar') {
-        guardado = (chamada.arguments as Map)['texto'] as String;
+      if (chamada.method == 'gravar') {
+        guardado = (chamada.arguments as Map)['valor'] as String;
         return true;
       }
       if (chamada.method == 'ler') return guardado;
