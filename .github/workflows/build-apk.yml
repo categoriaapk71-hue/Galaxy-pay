@@ -11,6 +11,180 @@ jobs:
         with: {flutter-version: '3.24.5', channel: stable}
       - name: Regenerate Android scaffolding (wrapper jar/icons are binary, not in repo)
         run: flutter create --platforms=android --project-name galaxy_pay --org br.galaxypay .
+      - name: Restore complete MainActivity (cofre + FLAG_SECURE)
+        run: |
+          mkdir -p android/app/src/main/kotlin/br/galaxypay/galaxy_pay
+          cat > android/app/src/main/kotlin/br/galaxypay/galaxy_pay/MainActivity.kt <<'KOTLIN'
+          package br.galaxypay.galaxy_pay
+
+          import android.content.Context
+          import android.os.Build
+          import android.os.Bundle
+          import android.security.keystore.KeyGenParameterSpec
+          import android.security.keystore.KeyProperties
+          import android.util.Base64
+          import android.view.WindowManager
+          import io.flutter.embedding.android.FlutterActivity
+          import io.flutter.embedding.engine.FlutterEngine
+          import io.flutter.plugin.common.MethodChannel
+          import java.security.KeyStore
+          import javax.crypto.Cipher
+          import javax.crypto.KeyGenerator
+          import javax.crypto.SecretKey
+          import javax.crypto.spec.GCMParameterSpec
+
+          /**
+           * MainActivity completa do Galaxy Pay.
+           *
+           * - FLAG_SECURE: bloqueia captura de tela, gravacao e miniatura no recentes.
+           * - Cofre: canal nativo br.galaxypay.galaxy_pay/cofre com valores cifrados
+           *   em AES-256-GCM. A chave fica no AndroidKeyStore (nunca sai do aparelho)
+           *   e o texto cifrado fica em SharedPreferences privadas do app.
+           *   Metodos: gravar {chave, valor}, ler {chave}, apagar {chave},
+           *   contem {chave} e limpar. Aliases: write/read/delete/contains/clear
+           *   com argumentos key/value. Sem dependencia nova, para manter o APK leve.
+           */
+          class MainActivity : FlutterActivity() {
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  window.setFlags(
+                      WindowManager.LayoutParams.FLAG_SECURE,
+                      WindowManager.LayoutParams.FLAG_SECURE
+                  )
+                  super.onCreate(savedInstanceState)
+              }
+
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+                  MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CANAL)
+                      .setMethodCallHandler { chamada, resultado ->
+                          try {
+                              val chave = chamada.argument<String>("chave")
+                                  ?: chamada.argument<String>("key")
+                              when (chamada.method) {
+                                  "gravar", "write" -> {
+                                      val valor = chamada.argument<String>("valor")
+                                          ?: chamada.argument<String>("value")
+                                      if (chave.isNullOrBlank() || valor == null) {
+                                          resultado.error(
+                                              "ARGUMENTO_INVALIDO",
+                                              "chave e valor sao obrigatorios",
+                                              null
+                                          )
+                                      } else {
+                                          gravar(chave, valor)
+                                          resultado.success(true)
+                                      }
+                                  }
+                                  "ler", "read" -> {
+                                      if (chave.isNullOrBlank()) {
+                                          resultado.error(
+                                              "ARGUMENTO_INVALIDO",
+                                              "chave e obrigatoria",
+                                              null
+                                          )
+                                      } else {
+                                          resultado.success(ler(chave))
+                                      }
+                                  }
+                                  "apagar", "delete" -> {
+                                      if (chave.isNullOrBlank()) {
+                                          resultado.error(
+                                              "ARGUMENTO_INVALIDO",
+                                              "chave e obrigatoria",
+                                              null
+                                          )
+                                      } else {
+                                          preferencias().edit().remove(chave).apply()
+                                          resultado.success(true)
+                                      }
+                                  }
+                                  "contem", "contains" -> {
+                                      if (chave.isNullOrBlank()) {
+                                          resultado.error(
+                                              "ARGUMENTO_INVALIDO",
+                                              "chave e obrigatoria",
+                                              null
+                                          )
+                                      } else {
+                                          resultado.success(preferencias().contains(chave))
+                                      }
+                                  }
+                                  "limpar", "clear" -> {
+                                      preferencias().edit().clear().apply()
+                                      resultado.success(true)
+                                  }
+                                  else -> resultado.notImplemented()
+                              }
+                          } catch (e: Exception) {
+                              resultado.error("COFRE_ERRO", e.message, null)
+                          }
+                      }
+              }
+
+              private fun preferencias() =
+                  getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+              private fun chaveDoCofre(): SecretKey {
+                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                      throw IllegalStateException("Cofre requer Android 6 ou superior")
+                  }
+                  val keyStore = KeyStore.getInstance("AndroidKeyStore")
+                  keyStore.load(null)
+                  (keyStore.getKey(ALIAS, null) as? SecretKey)?.let { return it }
+                  val gerador = KeyGenerator.getInstance(
+                      KeyProperties.KEY_ALGORITHM_AES,
+                      "AndroidKeyStore"
+                  )
+                  gerador.init(
+                      KeyGenParameterSpec.Builder(
+                          ALIAS,
+                          KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+                      )
+                          .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                          .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                          .setKeySize(256)
+                          .setRandomizedEncryptionRequired(true)
+                          .build()
+                  )
+                  return gerador.generateKey()
+              }
+
+              private fun gravar(chave: String, valor: String) {
+                  val cifra = Cipher.getInstance(TRANSFORMACAO)
+                  cifra.init(Cipher.ENCRYPT_MODE, chaveDoCofre())
+                  val dados = cifra.iv + cifra.doFinal(valor.toByteArray(Charsets.UTF_8))
+                  preferencias().edit()
+                      .putString(chave, Base64.encodeToString(dados, Base64.NO_WRAP))
+                      .apply()
+              }
+
+              private fun ler(chave: String): String? {
+                  val salvo = preferencias().getString(chave, null) ?: return null
+                  val dados = Base64.decode(salvo, Base64.NO_WRAP)
+                  require(dados.size > TAMANHO_IV) { "Valor do cofre corrompido" }
+                  val cifra = Cipher.getInstance(TRANSFORMACAO)
+                  cifra.init(
+                      Cipher.DECRYPT_MODE,
+                      chaveDoCofre(),
+                      GCMParameterSpec(128, dados.copyOfRange(0, TAMANHO_IV))
+                  )
+                  val texto = cifra.doFinal(dados.copyOfRange(TAMANHO_IV, dados.size))
+                  return String(texto, Charsets.UTF_8)
+              }
+
+              companion object {
+                  private const val CANAL = "br.galaxypay.galaxy_pay/cofre"
+                  private const val PREFS = "galaxy_pay_cofre"
+                  private const val ALIAS = "galaxy_pay_cofre"
+                  private const val TRANSFORMACAO = "AES/GCM/NoPadding"
+                  private const val TAMANHO_IV = 12
+              }
+          }
+          KOTLIN
+          grep -q 'FLAG_SECURE' android/app/src/main/kotlin/br/galaxypay/galaxy_pay/MainActivity.kt
+          grep -q 'galaxy_pay/cofre' android/app/src/main/kotlin/br/galaxypay/galaxy_pay/MainActivity.kt
+          echo 'MainActivity completa restaurada (cofre + FLAG_SECURE)'
       - name: Restore app label and internet permission
         run: |
           python3 - <<'PYEOF'
