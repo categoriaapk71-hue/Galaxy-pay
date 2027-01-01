@@ -51,30 +51,50 @@ class Conta {
     const Movimento('Saldo inicial', 'Valor fictício do protótipo', 1000),
   ];
 
-  // Idempotência: mesma chave nunca debita duas vezes (toque duplo/retry).
-  final Set<String> _chavesIdempotencia = {};
-  bool _chaveNova(String? chave) =>
-      chave == null || _chavesIdempotencia.add(chave);
+  // Idempotência completa: chave gerada uma vez por intenção e reusada
+  // no retry; mesma chave com valor diferente é recusada; duplicado em
+  // andamento volta "processando" sem duplicar débito.
+  final Map<String, (double, String)> _idempotencia = {};
+  String ultimoStatusIdempotencia = '';
+  bool _chaveNova(String? chave, double valor) {
+    if (chave == null) return true;
+    final anterior = _idempotencia[chave];
+    if (anterior != null) {
+      ultimoStatusIdempotencia =
+          anterior.$1 != valor ? 'recusada_valor_diferente' : anterior.$2;
+      return false;
+    }
+    _idempotencia[chave] = (valor, 'processando');
+    ultimoStatusIdempotencia = 'processando';
+    return true;
+  }
+
+  void _concluirChave(String? chave, double valor) {
+    if (chave != null) _idempotencia[chave] = (valor, 'concluida');
+    ultimoStatusIdempotencia = 'concluida';
+  }
 
   bool pixSimulado(double valor, {String? chaveIdempotencia}) {
     if (valor <= 0 || valor > saldoSimulado) return false;
-    if (!_chaveNova(chaveIdempotencia)) return false;
+    if (!_chaveNova(chaveIdempotencia, valor)) return false;
     saldoSimulado -= valor;
     movimentos.insert(
         0,
         Movimento('Pix enviado', 'Simulado — nenhum dinheiro real saiu', -valor,
             categoria: 'Pix'));
+    _concluirChave(chaveIdempotencia, valor);
     return true;
   }
 
   bool pagarBoletoSimulado(double valor, {String? chaveIdempotencia}) {
     if (valor <= 0 || valor > saldoSimulado) return false;
-    if (!_chaveNova(chaveIdempotencia)) return false;
+    if (!_chaveNova(chaveIdempotencia, valor)) return false;
     saldoSimulado -= valor;
     movimentos.insert(
         0,
         Movimento('Boleto pago', 'Simulado — nenhum dinheiro real saiu', -valor,
             categoria: 'Boleto'));
+    _concluirChave(chaveIdempotencia, valor);
     return true;
   }
 
@@ -90,13 +110,14 @@ class Conta {
 
   bool recargaSimulada(double valor, {String? chaveIdempotencia}) {
     if (valor <= 0 || valor > saldoSimulado) return false;
-    if (!_chaveNova(chaveIdempotencia)) return false;
+    if (!_chaveNova(chaveIdempotencia, valor)) return false;
     saldoSimulado -= valor;
     movimentos.insert(
         0,
         Movimento('Recarga de celular', 'Simulada', -valor,
             categoria: 'Recarga'));
     notificacoes.insert(0, 'Recarga simulada de ${reais(valor)} confirmada.');
+    _concluirChave(chaveIdempotencia, valor);
     return true;
   }
 

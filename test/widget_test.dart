@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:galaxy_pay/data/api_client.dart';
 import 'package:galaxy_pay/data/cache_local.dart';
 import 'package:galaxy_pay/data/conta.dart';
+import 'package:galaxy_pay/data/contrato_api.dart';
 import 'package:galaxy_pay/main.dart';
 
 void main() {
@@ -159,5 +160,41 @@ void main() {
           chaveIdempotencia: ''),
       throwsA(isA<ApiException>()),
     );
+  });
+
+  test('mesma chave valor diferente recusada', () {
+    expect(conta.pixSimulado(5, chaveIdempotencia: 'pix-teste-2'), isTrue);
+    expect(conta.pixSimulado(6, chaveIdempotencia: 'pix-teste-2'), isFalse);
+    expect(conta.ultimoStatusIdempotencia, 'recusada_valor_diferente');
+  });
+  test('webhook so assinatura conferida e duplicado ignorado', () async {
+    final fila = FilaWebhooks();
+    bool ok(Map<String, dynamic> e) => e['assinatura'] == 'ok';
+    expect(fila.receber({'id': 'e1', 'assinatura': 'x'}, assinaturaConfere: ok), isFalse);
+    expect(fila.receber({'id': 'e1', 'assinatura': 'ok'}, assinaturaConfere: ok), isTrue);
+    expect(fila.receber({'id': 'e1', 'assinatura': 'ok'}, assinaturaConfere: ok), isFalse);
+    expect(fila.pendentes, 1);
+    expect(await fila.processar((_) async {}), 1);
+    expect(fila.pendentes, 0);
+  });
+  test('paginacao pagina tamanho total leve', () {
+    final p = Pagina.de(List.generate(100, (i) => i), pagina: 1, tamanho: 500);
+    expect(p.tamanho, 50);
+    expect(p.total, 100);
+    expect(p.itens.first, 50);
+  });
+  test('erro padrao nao vaza cpf nem chave', () {
+    final e = ErroPadrao('x', 'msg', 'cpf 123.456.789-00 chave=abc123');
+    expect(e.toJson()['detalhe'], isNot(contains('123.456')));
+    expect(e.toJson()['detalhe'], isNot(contains('abc123')));
+  });
+  test('bot faq base gratis, ia so nao resolvido, registra custo', () {
+    final bot = BotBase();
+    expect(bot.responder('como funciona o pix?').$2, 'base');
+    expect(bot.responder('pergunta estranha', ia: (_) => 'resposta').$2, 'ia');
+    expect(bot.perguntas, 2);
+    expect(bot.resolvidasBase, 1);
+    expect(bot.resolvidasIa, 1);
+    expect(bot.custoEstimadoIa, greaterThan(0));
   });
 }
