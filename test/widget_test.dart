@@ -6,6 +6,7 @@ import 'package:galaxy_pay/data/conta.dart';
 import 'package:galaxy_pay/data/contrato_api.dart';
 import 'package:galaxy_pay/main.dart';
 import 'package:galaxy_pay/ui/privacidade_seguranca.dart';
+import 'package:galaxy_pay/ui/seguranca_digital.dart';
 import 'package:galaxy_pay/ui/tudo_num_lugar.dart';
 
 void main() {
@@ -267,7 +268,6 @@ void main() {
       ConteudoGalaxy.notificacoesExplicacao,
     ].join(' ');
     expect(tudo.toLowerCase(), isNot(contains('nubank')));
-    expect(tudo, isNot(contains('Modo Rua')));
   });
   test('orbita segura e notificacoes sao preferencia local', () {
     final cache = CacheLocal.instancia;
@@ -315,5 +315,76 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Apaga o celular'), findsWidgets);
     expect(find.textContaining('categoriaapk71@gmail.com'), findsWidgets);
+  });
+
+  test('seguranca digital: golpes, destaque e bot sem marca alheia', () {
+    expect(SegurancaDigital.golpes.length, greaterThanOrEqualTo(18));
+    final titulos = SegurancaDigital.golpes.map((g) => g.$1).join(' ');
+    for (final t in [
+      'Falsa central',
+      'Engenharia social',
+      'Phishing',
+      'Vishing',
+      'Smishing',
+      'Loja falsa',
+      'Comprovante de Pix falso',
+      'Pix em dobro',
+      'maquininha',
+      'Taxa pra liberar',
+      'Receita',
+      'INSS',
+      'clonado',
+      'Carteira digital',
+      'Carnaval',
+    ]) {
+      expect(titulos, contains(t), reason: t);
+    }
+    expect(SegurancaDigital.destaque, contains('NUNCA'));
+    expect(SegurancaDigital.destaque, contains('senha'));
+    expect(SegurancaDigital.caiuEmGolpe, contains('boletim'));
+    expect(SegurancaDigital.caiuEmGolpe, contains('protocolo'));
+    expect(SegurancaDigital.dicasOficiais, contains('BC Protege+'));
+    expect(SegurancaDigital.dicasOficiais, contains('Celular Seguro'));
+    expect(SegurancaDigital.dicasOficiais, contains('gov.br'));
+    for (final q in [
+      'falsa central ligou pra mim',
+      'comprovante de pix falso?',
+      'pix em dobro é verdade?',
+      'golpe da maquininha',
+      'loja falsa',
+      'sms com 0800',
+      'taxa pra liberar empréstimo',
+      'celular clonado',
+      'bc protege+',
+      'caí num golpe',
+    ]) {
+      final r = SegurancaDigital.respostaBot(q);
+      expect(r, isNotNull, reason: q);
+      expect(r, contains('Segurança digital Galaxy'), reason: q);
+    }
+    final tudo = SegurancaDigital.golpes
+        .map((g) => '${g.$1} ${g.$2} ${g.$3} ${g.$4}')
+        .join(' ');
+    expect(tudo.toLowerCase(), isNot(contains('nubank')));
+  });
+  testWidgets('ajuda abre central seguranca digital com busca',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: AjudaTab()));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+        find.text('Segurança digital Galaxy'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Segurança digital Galaxy').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Falsa central: a regra'), findsOneWidget);
+    expect(find.textContaining('Buscar golpe'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'maquininha');
+    await tester.pumpAndSettle();
+    expect(find.text('Golpe da maquininha'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

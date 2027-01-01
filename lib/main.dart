@@ -11,6 +11,7 @@ import 'ui/animacao.dart';
 import 'ui/estado_app.dart';
 import 'ui/privacidade_seguranca.dart';
 import 'ui/tema.dart';
+import 'ui/seguranca_digital.dart';
 import 'ui/tudo_num_lugar.dart';
 
 export 'core/validacao.dart';
@@ -2696,6 +2697,8 @@ class _InicioTabState extends State<InicioTab> {
       ),
       (Icons.verified_outlined, 'App oficial',
           () => abrirBaixarOficial(context)),
+      (Icons.security_outlined, 'Segurança digital',
+          () => abrirSegurancaDigital(context)),
       (Icons.help_outline, 'Ajuda e suporte', () => widget.irPara(3)),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -3785,6 +3788,10 @@ class AjudaTab extends StatelessWidget {
       'Só da loja oficial do teu aparelho, conferindo o desenvolvedor. Nesta fase de teste, o APK só vem pelo canal oficial do Kleyson. APK de link estranho com nossa marca é risco de golpe: não instala.'
     ),
     (
+      'Como me protejo de golpe?',
+      'Na central "Segurança digital Galaxy", aqui na Ajuda: falsa central, phishing, comprovante Pix falso, maquininha, loja falsa e mais, com sinal de alerta e o que fazer. Regra número um: o Galaxy Pay nunca pede senha, código, CPF completo ou cartão.'
+    ),
+    (
       'Login e desbloqueio são seguros?',
       'Login é CPF + tua senha. Se quiser, liga biometria ou senha do telefone em Início > Desbloqueio do aparelho. Nunca pedimos senha ou código fora do app.'
     ),
@@ -3887,6 +3894,18 @@ class AjudaTab extends StatelessWidget {
                     style: TextStyle(color: suave, height: 1.4)),
                 trailing: const Icon(Icons.chevron_right, color: suave),
                 onTap: () => abrirBaixarOficial(context),
+              ),
+              const Divider(color: CoresGalaxy.borda, height: 1),
+              ListTile(
+                leading: const Icon(Icons.security_outlined, color: dourado),
+                title: const Text('Segurança digital Galaxy',
+                    style:
+                        TextStyle(color: texto, fontWeight: FontWeight.w600)),
+                subtitle: const Text(
+                    'Guia de golpes: falsa central, phishing, comprovante falso, maquininha e mais.',
+                    style: TextStyle(color: suave, height: 1.4)),
+                trailing: const Icon(Icons.chevron_right, color: suave),
+                onTap: () => abrirSegurancaDigital(context),
               ),
             ]),
           ),
@@ -4008,6 +4027,7 @@ class _BotAssistenteState extends State<BotAssistente> {
         RegExp(r'\d{3}\.\d{3}\.\d{3}-\d{2}').hasMatch(q);
     String resposta;
     var resolve = true;
+    final respostaDigital = SegurancaDigital.respostaBot(lower);
     if (temSegredo) {
       resposta =
           'Para aí ✋ Nunca manda senha, código, CPF ou número de cartão pra ninguém, nem pra mim — isso é golpe. Apaguei da conversa e não guardei nada. Me conta só o problema, sem os números.';
@@ -4017,6 +4037,8 @@ class _BotAssistenteState extends State<BotAssistente> {
       setState(() => mensagens.add((bot: false, texto: q)));
       _humano();
       return;
+    } else if (respostaDigital != null) {
+      resposta = respostaDigital;
     } else if (lower.contains('roubado') ||
         lower.contains('roubaram') ||
         lower.contains('furto') ||
@@ -4186,6 +4208,9 @@ class _BotAssistenteState extends State<BotAssistente> {
               'Como escolho as notificações?',
               'Tem seguro ou investimento?',
               'Onde baixo o app oficial?',
+              'Falsa central ligou pra mim',
+              'Comprovante de Pix falso?',
+              'Pix em dobro é verdade?',
               'Quero falar com uma pessoa'
             ])
               Padding(
