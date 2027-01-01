@@ -10,6 +10,7 @@ import 'data/conta.dart';
 import 'data/pix_chave.dart';
 import 'ui/cartao_detalhe.dart';
 import 'ui/central_protecao.dart';
+import 'ui/animacao_3d.dart';
 import 'ui/home_sdui.dart';
 import 'viewmodel/home_view_model.dart';
 import 'ui/pix_modalidades.dart';
@@ -609,23 +610,25 @@ class _CadastroPageState extends State<CadastroPage> {
   String? erro;
   bool buscando = false;
 
+  // Passo 3 — ordem do cadastro: CPF, nome, contato+confirmação, CEP,
+  // documento+selfie (simulado), senha, perfil/resumo e análise.
   static const titulos = [
-    'Quem é você',
-    'Confirme seu contato',
-    'Crie sua senha',
+    'CPF e nome',
+    'E-mail e celular',
     'Onde você mora?',
+    'Documento e selfie',
+    'Crie sua senha',
     'Seu perfil',
-    'Verificação de documentos',
     'Cartão e resumo',
     'Análise da conta',
   ];
   static const subtitulos = [
-    'Teus dados pra abrir a conta. Leva poucos minutos.',
-    'Código no e-mail e no telefone, por SMS ou WhatsApp. Nesta versão, o código aparece na tela.',
-    'Cria uma senha só pra esta versão. Não compartilha com ninguém.',
+    'Começa pelo CPF de teste e teu nome completo. Não digita CPF real nesta versão.',
+    'Confirma e-mail e celular com código. Nesta versão, o código simulado aparece na tela — nada é enviado de verdade.',
     'Digite o CEP e o endereço preenche sozinho. Só falta número e complemento.',
+    'Simulação: nenhum documento ou selfie de verdade é coletado ou enviado.',
+    'Cria uma senha só pra esta versão. Não compartilha com ninguém.',
     'Conta pra gente como você trabalha e quanto ganha por mês.',
-    'Na conta real, a análise é com parceiro autorizado. Aqui é simulação: nenhum documento de verdade é coletado.',
     'Escolhe o estilo do cartão, confere tudo e envia pra análise.',
     'A gente confere teus dados e te avisa em poucos instantes.',
   ];
@@ -742,6 +745,8 @@ class _CadastroPageState extends State<CadastroPage> {
             'CPF inválido. Toca em “Gerar CPF de teste” — não digita um CPF real.');
         return;
       }
+      setState(() => etapa = 1);
+    } else if (etapa == 1) {
       if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email.text.trim())) {
         setState(() => erro = 'Confere teu e-mail, parece incompleto.');
         return;
@@ -751,8 +756,6 @@ class _CadastroPageState extends State<CadastroPage> {
         setState(() => erro = 'Digite teu celular com DDD, só números.');
         return;
       }
-      setState(() => etapa = 1);
-    } else if (etapa == 1) {
       if (!codigosEnviados) {
         setState(() => erro =
             'Toca em “Enviar códigos” primeiro. Nesta versão eles aparecem na tela.');
@@ -770,16 +773,6 @@ class _CadastroPageState extends State<CadastroPage> {
       }
       setState(() => etapa = 2);
     } else if (etapa == 2) {
-      if (!senhaValida(senha.text)) {
-        setState(() => erro = regraSenhaTexto);
-        return;
-      }
-      if (confirmarSenha.text != senha.text) {
-        setState(() => erro = 'As senhas não conferem. Digita de novo.');
-        return;
-      }
-      setState(() => etapa = 3);
-    } else if (etapa == 3) {
       if (enderecoBuscado.isEmpty) {
         setState(() => erro = 'Busca o CEP primeiro pra preencher o endereço.');
         return;
@@ -788,21 +781,30 @@ class _CadastroPageState extends State<CadastroPage> {
         setState(() => erro = 'Falta só o número da residência.');
         return;
       }
+      setState(() => etapa = 3);
+    } else if (etapa == 3) {
+      if (!(docFrente && docVerso && docSelfie)) {
+        setState(() => erro = 'Falta simular os três: frente, verso e selfie.');
+        return;
+      }
       setState(() => etapa = 4);
     } else if (etapa == 4) {
+      if (!senhaValida(senha.text)) {
+        setState(() => erro = regraSenhaTexto);
+        return;
+      }
+      if (confirmarSenha.text != senha.text) {
+        setState(() => erro = 'As senhas não conferem. Digita de novo.');
+        return;
+      }
+      setState(() => etapa = 5);
+    } else if (etapa == 5) {
       if (profissao.isEmpty) {
         setState(() => erro = 'Escolhe como você trabalha pra continuar.');
         return;
       }
       if (renda.isEmpty) {
         setState(() => erro = 'Escolhe tua faixa de renda mensal.');
-        return;
-      }
-      setState(() => etapa = 5);
-    } else if (etapa == 5) {
-      if (!(docFrente && docVerso && docSelfie)) {
-        setState(() => erro =
-            'Falta concluir a verificação: frente, verso e selfie.');
         return;
       }
       setState(() => etapa = 6);
@@ -986,7 +988,7 @@ class _CadastroPageState extends State<CadastroPage> {
                         _progresso(),
                         const SizedBox(height: 8),
                         Text(
-                          'Etapa ${etapa + 1} de 8 — ${titulos[etapa]}',
+                          'Etapa ${etapa + 1} de 8 • ${((etapa + 1) * 100 / 8).round()}% — ${titulos[etapa]}',
                           style: const TextStyle(
                               color: tinta,
                               fontWeight: FontWeight.w800,
@@ -998,6 +1000,37 @@ class _CadastroPageState extends State<CadastroPage> {
                                 color: suaveClaro, fontSize: 15, height: 1.4)),
                         const SizedBox(height: 20),
                         if (etapa == 0) ...[
+                          TextFormField(
+                            controller: cpf,
+                            validator: (v) => cpfValido(v ?? '')
+                                ? null
+                                : 'CPF inválido. Gera um CPF de teste abaixo.',
+                            onFieldSubmitted: (_) => continuar(),
+                            style: const TextStyle(color: tinta, fontSize: 16),
+                            keyboardType: TextInputType.number,
+                            textInputAction: TextInputAction.done,
+                            inputFormatters: [_CpfFormatter()],
+                            decoration: _decClaro('CPF',
+                                hint: '000.000.000-00',
+                                helper:
+                                    'Não digita um CPF real — usa o de teste.',
+                                icon: Icons.credit_card_outlined),
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              onPressed: () => setState(() {
+                                cpf.text = gerarCpfTeste();
+                                erro = null;
+                              }),
+                              icon: const Icon(Icons.casino_outlined, size: 19),
+                              label: const Text('Gerar CPF de teste'),
+                              style: TextButton.styleFrom(
+                                  foregroundColor: azulBotao,
+                                  minimumSize: const Size(48, 48)),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
                           TextFormField(
                             controller: nome,
                             keyboardType: TextInputType.name,
@@ -1029,38 +1062,8 @@ class _CadastroPageState extends State<CadastroPage> {
                                     'Só letras minúsculas, números, ponto e underline.',
                                 icon: Icons.alternate_email),
                           ),
-                          const SizedBox(height: 14),
-                          TextFormField(
-                            controller: cpf,
-                            validator: (v) => cpfValido(v ?? '')
-                                ? null
-                                : 'CPF inválido. Gera um CPF de teste abaixo.',
-                            onFieldSubmitted: (_) => continuar(),
-                            style: const TextStyle(color: tinta, fontSize: 16),
-                            keyboardType: TextInputType.number,
-                            textInputAction: TextInputAction.done,
-                            inputFormatters: [_CpfFormatter()],
-                            decoration: _decClaro('CPF',
-                                hint: '000.000.000-00',
-                                helper:
-                                    'Não digita um CPF real — usa o de teste.',
-                                icon: Icons.credit_card_outlined),
-                          ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton.icon(
-                              onPressed: () => setState(() {
-                                cpf.text = gerarCpfTeste();
-                                erro = null;
-                              }),
-                              icon: const Icon(Icons.casino_outlined, size: 19),
-                              label: const Text('Gerar CPF de teste'),
-                              style: TextButton.styleFrom(
-                                  foregroundColor: azulBotao,
-                                  minimumSize: const Size(48, 48)),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
+                        ],
+                        if (etapa == 1) ...[
                           TextFormField(
                             controller: email,
                             keyboardType: TextInputType.emailAddress,
@@ -1072,6 +1075,8 @@ class _CadastroPageState extends State<CadastroPage> {
                                     : 'Confere teu e-mail.',
                             style: const TextStyle(color: tinta, fontSize: 16),
                             textInputAction: TextInputAction.next,
+                            onChanged: (_) =>
+                                setState(() => codigosEnviados = false),
                             decoration: _decClaro('E-mail',
                                 hint: 'voce@exemplo.com',
                                 helper: 'É pra onde vão os avisos da conta.',
@@ -1093,13 +1098,14 @@ class _CadastroPageState extends State<CadastroPage> {
                             style: const TextStyle(color: tinta, fontSize: 16),
                             textInputAction: TextInputAction.done,
                             inputFormatters: [_CelularFormatter()],
+                            onChanged: (_) =>
+                                setState(() => codigosEnviados = false),
                             decoration: _decClaro('Celular com DDD',
                                 hint: '(21) 99999-9999',
                                 helper: 'Confirmação e avisos chegam aqui.',
                                 icon: Icons.phone_iphone_outlined),
                           ),
-                        ],
-                        if (etapa == 1) ...[
+                          const SizedBox(height: 20),
                           Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
@@ -1230,45 +1236,6 @@ class _CadastroPageState extends State<CadastroPage> {
                           ],
                         ],
                         if (etapa == 2) ...[
-                          CampoSenha(
-                            controller: senha,
-                            validator: (v) =>
-                                senhaValida(v ?? '') ? null : regraSenhaTexto,
-                            label: 'Crie tua senha',
-                            claro: true,
-                            onChanged: (_) => setState(() {}),
-                          ),
-                          const SizedBox(height: 16),
-                          regraSenha('Pelo menos 8 caracteres', s.length >= 8),
-                          regraSenha('Primeira letra maiúscula',
-                              RegExp(r'^[A-ZÀ-ÖØ-Þ]').hasMatch(s)),
-                          regraSenha(
-                              'Resto das letras minúsculo',
-                              s.length > 1 &&
-                                  !RegExp(r'[A-ZÀ-ÖØ-Þ]')
-                                      .hasMatch(s.substring(1)) &&
-                                  RegExp(r'[a-zà-öø-ÿ]')
-                                      .hasMatch(s.substring(1))),
-                          regraSenha('Um número', RegExp(r'[0-9]').hasMatch(s)),
-                          regraSenha('Um símbolo, tipo ! ou @',
-                              RegExp(r'[^A-Za-zÀ-ÖØ-öø-ÿ0-9]').hasMatch(s)),
-                          const Padding(
-                            padding: EdgeInsets.only(top: 4, bottom: 4),
-                            child: Text('Exemplo: Galaxy123!',
-                                style:
-                                    TextStyle(color: suaveClaro, fontSize: 13)),
-                          ),
-                          const SizedBox(height: 14),
-                          CampoSenha(
-                            controller: confirmarSenha,
-                            validator: (v) => v == senha.text
-                                ? null
-                                : 'As senhas não conferem.',
-                            label: 'Confirma tua senha',
-                            claro: true,
-                          ),
-                        ],
-                        if (etapa == 3) ...[
                           TextFormField(
                             controller: cep,
                             autofillHints: const [AutofillHints.postalCode],
@@ -1390,7 +1357,87 @@ class _CadastroPageState extends State<CadastroPage> {
                                     TextStyle(color: suaveClaro, fontSize: 13)),
                           ],
                         ],
+                        if (etapa == 3) ...[
+                          for (final item in [
+                            (
+                              'Frente do documento',
+                              Icons.badge_outlined,
+                              docFrente
+                            ),
+                            (
+                              'Verso do documento',
+                              Icons.badge_outlined,
+                              docVerso
+                            ),
+                            (
+                              'Selfie pra confirmar que é você',
+                              Icons.face_outlined,
+                              docSelfie
+                            ),
+                          ]) ...[
+                            OutlinedButton.icon(
+                              onPressed: () => setState(() {
+                                if (item.$1.startsWith('Frente'))
+                                  docFrente = true;
+                                if (item.$1.startsWith('Verso'))
+                                  docVerso = true;
+                                if (item.$1.startsWith('Selfie'))
+                                  docSelfie = true;
+                                erro = null;
+                              }),
+                              icon:
+                                  Icon(item.$3 ? Icons.check_circle : item.$2),
+                              label: Text(item.$3
+                                  ? '${item.$1} — simulado ✓'
+                                  : 'Simular: ${item.$1}'),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          const Text(
+                            'Simulação: tocar só marca como feito aqui na tela. Nenhuma foto, documento ou selfie real é pedida, coletada ou enviada.',
+                            style: TextStyle(color: suaveClaro, height: 1.4),
+                          ),
+                        ],
                         if (etapa == 4) ...[
+                          CampoSenha(
+                            controller: senha,
+                            validator: (v) =>
+                                senhaValida(v ?? '') ? null : regraSenhaTexto,
+                            label: 'Crie tua senha',
+                            claro: true,
+                            onChanged: (_) => setState(() {}),
+                          ),
+                          const SizedBox(height: 16),
+                          regraSenha('Pelo menos 8 caracteres', s.length >= 8),
+                          regraSenha('Primeira letra maiúscula',
+                              RegExp(r'^[A-ZÀ-ÖØ-Þ]').hasMatch(s)),
+                          regraSenha(
+                              'Resto das letras minúsculo',
+                              s.length > 1 &&
+                                  !RegExp(r'[A-ZÀ-ÖØ-Þ]')
+                                      .hasMatch(s.substring(1)) &&
+                                  RegExp(r'[a-zà-öø-ÿ]')
+                                      .hasMatch(s.substring(1))),
+                          regraSenha('Um número', RegExp(r'[0-9]').hasMatch(s)),
+                          regraSenha('Um símbolo, tipo ! ou @',
+                              RegExp(r'[^A-Za-zÀ-ÖØ-öø-ÿ0-9]').hasMatch(s)),
+                          const Padding(
+                            padding: EdgeInsets.only(top: 4, bottom: 4),
+                            child: Text('Exemplo: Galaxy123!',
+                                style:
+                                    TextStyle(color: suaveClaro, fontSize: 13)),
+                          ),
+                          const SizedBox(height: 14),
+                          CampoSenha(
+                            controller: confirmarSenha,
+                            validator: (v) => v == senha.text
+                                ? null
+                                : 'As senhas não conferem.',
+                            label: 'Confirma tua senha',
+                            claro: true,
+                          ),
+                        ],
+                        if (etapa == 5) ...[
                           const Text('Como você trabalha?',
                               style: TextStyle(
                                   color: tinta,
@@ -1455,34 +1502,6 @@ class _CadastroPageState extends State<CadastroPage> {
                                 'Código de indicação (opcional)',
                                 hint: 'ex.: amigo.teste',
                                 icon: Icons.group_outlined),
-                          ),
-                        ],
-                        if (etapa == 5) ...[
-                          for (final item in [
-                            ('Frente do documento', Icons.badge_outlined, docFrente),
-                            ('Verso do documento', Icons.badge_outlined, docVerso),
-                            ('Selfie pra confirmar que é você',
-                                Icons.face_outlined, docSelfie),
-                          ]) ...[
-                            OutlinedButton.icon(
-                              onPressed: () => setState(() {
-                                if (item.$1.startsWith('Frente')) docFrente = true;
-                                if (item.$1.startsWith('Verso')) docVerso = true;
-                                if (item.$1.startsWith('Selfie')) docSelfie = true;
-                                erro = null;
-                              }),
-                              icon: Icon(item.$3
-                                  ? Icons.check_circle
-                                  : item.$2),
-                              label: Text(item.$3
-                                  ? '${item.$1} — enviado'
-                                  : item.$1),
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-                          const Text(
-                            'Simulação: tocar marca como enviado. Nenhuma foto, documento ou selfie sai do celular.',
-                            style: TextStyle(color: suaveClaro, height: 1.4),
                           ),
                         ],
                         if (etapa == 6) ...[
@@ -2188,60 +2207,6 @@ class _CartaoVisual extends StatelessWidget {
   }
 }
 
-/// Cartão com profundidade/tilt 3D suave (Nebulosa/Eclipse/Órbita,
-/// órbita/TON 618): arrasta o dedo e o cartão inclina um pouco, com
-/// sombra. Leve pro Moto E13 (só Transform, sem animação contínua) e
-/// estático quando reduced-motion está ligado.
-class _Cartao3D extends StatefulWidget {
-  const _Cartao3D({required this.child});
-  final Widget child;
-  @override
-  State<_Cartao3D> createState() => _Cartao3DState();
-}
-
-class _Cartao3DState extends State<_Cartao3D> {
-  double tiltX = 0;
-  double tiltY = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.of(context).disableAnimations) return widget.child;
-    return GestureDetector(
-      onPanUpdate: (d) => setState(() {
-        tiltY = (tiltY + d.delta.dx * 0.004).clamp(-0.14, 0.14);
-        tiltX = (tiltX - d.delta.dy * 0.004).clamp(-0.14, 0.14);
-      }),
-      onPanEnd: (_) => setState(() {
-        tiltX = 0;
-        tiltY = 0;
-      }),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOut,
-        transform: Matrix4.identity()
-          ..setEntry(3, 2, 0.0012)
-          ..rotateX(tiltX)
-          ..rotateY(tiltY),
-        transformAlignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(
-                color: ciano.withOpacity(0.22),
-                blurRadius: 24,
-                offset: Offset(tiltY * 60, 10 - tiltX * 40)),
-            BoxShadow(
-                color: dourado.withOpacity(0.14),
-                blurRadius: 32,
-                offset: const Offset(0, 14)),
-          ],
-        ),
-        child: widget.child,
-      ),
-    );
-  }
-}
-
 class ShellPage extends StatefulWidget {
   const ShellPage({super.key, this.abaInicial = 0});
   final int abaInicial;
@@ -2339,6 +2304,7 @@ class _InicioTabState extends State<InicioTab> {
     _vm.dispose();
     super.dispose();
   }
+
   // Onboarding: checklist curto, dispensável, sem tour bloqueando.
   bool viuCartao = false;
   bool viuAjuda = false;
@@ -2355,29 +2321,42 @@ class _InicioTabState extends State<InicioTab> {
   Widget _home(BuildContext context) {
     final account = _vm.account;
     return Stack(children: [
+      const Positioned.fill(child: FundoEspacialGalaxy()),
       ListView(
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 96),
         children: [
           // Cabeçalho espacial reutilizável: avatar, olho, ajuda,
           // convidar e saudação.
-          TopHeaderGalaxy(
+          Entrada3DGalaxy(
+            ordem: 0,
+            child: TopHeaderGalaxy(
             nome: account.nome,
             saldoVisivel: _vm.isBalanceVisible,
             aoAlternarSaldo: _vm.toggleBalanceVisibility,
             aoAjuda: () => widget.irPara(3),
             aoConvidar: () => _acaoSimulada(context, 'Indicar'),
+            aoAvisos: () => abrirNotificacoes(context),
+            aoPerfil: _opcoes,
+            ),
           ),
           const SizedBox(height: 24),
           // Conta e saldo (bolinhas quando oculto), reativo.
-          AccountSectionGalaxy(
-            saldo: account.saldo,
-            saldoVisivel: _vm.isBalanceVisible,
-            aoAbrirExtrato: () => widget.irPara(1),
+          Entrada3DGalaxy(
+            ordem: 1,
+            intensidade: 0.7,
+            child: AccountSectionGalaxy(
+              saldo: account.saldo,
+              saldoVisivel: _vm.isBalanceVisible,
+              aoAbrirExtrato: () => widget.irPara(1),
+            ),
           ),
           const SizedBox(height: 20),
           // Carrossel horizontal: Área Pix, Pagar, Transferir,
           // Depositar, Recarga de celular e o resto.
-          ActionCarouselGalaxy(
+          Entrada3DGalaxy(
+            ordem: 2,
+            intensidade: 0.7,
+            child: ActionCarouselGalaxy(
             atalhos: _vm.shortcuts,
             aoTocar: (a) => switch (a.id) {
               'pix' => _acaoSimulada(context, 'Pix'),
@@ -2392,8 +2371,19 @@ class _InicioTabState extends State<InicioTab> {
               'seguranca' => _opcoes(),
               _ => widget.irPara(3),
             },
+            ),
           ),
           const SizedBox(height: 16),
+          Entrada3DGalaxy(
+            ordem: 3,
+            intensidade: 0.7,
+            child: MyCardsBannerGalaxy(aoTocar: () => widget.irPara(2)),
+          ),
+          const SizedBox(height: 24),
+          Entrada3DGalaxy(ordem: 4, child: _cardsHorizontais()),
+          const SizedBox(height: 24),
+          Entrada3DGalaxy(ordem: 5, child: _secaoCartoes()),
+          const SizedBox(height: 24),
           // Seções SDUI da home (JSON local simulado; no produto
           // real o servidor manda e a home muda sem APK novo).
           SecoesSduiHome(aoTocarAcao: {
@@ -2410,12 +2400,6 @@ class _InicioTabState extends State<InicioTab> {
             'abrir_perfil': _opcoes,
             'abrir_notificacoes': () => abrirNotificacoes(context),
           }),
-          const SizedBox(height: 8),
-          MyCardsBannerGalaxy(aoTocar: () => widget.irPara(2)),
-          const SizedBox(height: 24),
-          _cardsHorizontais(),
-          const SizedBox(height: 24),
-          _secaoCartoes(),
           if (!checklistDispensado) ...[
             const SizedBox(height: 24),
             _checklistPrimeirosPassos(),
@@ -2549,7 +2533,7 @@ class _InicioTabState extends State<InicioTab> {
           ]),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Pra você',
+      const Text('Ofertas pra você',
           style: TextStyle(
               fontSize: 18, fontWeight: FontWeight.bold, color: texto)),
       const SizedBox(height: 12),
@@ -2620,7 +2604,7 @@ class _InicioTabState extends State<InicioTab> {
             onPressed: () => widget.irPara(2), child: const Text('Ver tudo')),
       ]),
       const SizedBox(height: 8),
-      _Cartao3D(
+      CartaoInclinavelGalaxy(
           child: _CartaoVisual(
               estilo: conta.estiloCartao,
               nome: conta.nome,
@@ -2662,6 +2646,7 @@ class _InicioTabState extends State<InicioTab> {
         limiteDiario: conta.limiteDiario,
         bloqueado: conta.cartaoBloqueado,
         aoBloquear: (v) => setState(() => conta.cartaoBloqueado = v),
+        saldoVisivel: _vm.isBalanceVisible,
       ),
     ]);
   }
@@ -2942,6 +2927,10 @@ class _InicioTabState extends State<InicioTab> {
           const Text('Cofrinho Galaxy',
               style: TextStyle(
                   color: texto, fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          const Text('Simulação • valores fictícios',
+              style: TextStyle(
+                  color: dourado, fontSize: 13, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Text(
               'Guardado: ${reais(conta.cofrinho)} • Saldo: ${reais(conta.saldoSimulado)}\nGuarda pra tua meta, no teu ritmo.',
@@ -2959,11 +2948,25 @@ class _InicioTabState extends State<InicioTab> {
           Row(children: [
             Expanded(
                 child: FilledButton(
-              onPressed: () {
+              onPressed: () async {
                 final v = double.tryParse(valorCtrl.text
                         .replaceAll('.', '')
                         .replaceAll(',', '.')) ??
                     0;
+                if (v <= 0 || v > conta.saldoSimulado) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text('Valor inválido ou maior que o saldo.')));
+                  return;
+                }
+                final confirmou = await confirmarPagamentoSimulado(context,
+                    tipo: 'Guardar no cofrinho',
+                    valor: v,
+                    destinoNome: 'Cofrinho Galaxy',
+                    destinoDoc: mascararDoc(conta.cpfTeste),
+                    destinoInst:
+                        'Galaxy Pay (parceiro autorizado em preparação)',
+                    chave: 'Cofrinho Galaxy');
+                if (!confirmou || !context.mounted) return;
                 if (!conta.guardarCofrinho(v)) {
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                       content: Text('Valor inválido ou maior que o saldo.')));
@@ -2978,11 +2981,26 @@ class _InicioTabState extends State<InicioTab> {
             const SizedBox(width: 12),
             Expanded(
                 child: OutlinedButton(
-              onPressed: () {
+              onPressed: () async {
                 final v = double.tryParse(valorCtrl.text
                         .replaceAll('.', '')
                         .replaceAll(',', '.')) ??
                     0;
+                if (v <= 0 || v > conta.cofrinho) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content:
+                          Text('Valor inválido ou maior que o cofrinho.')));
+                  return;
+                }
+                final confirmou = await confirmarPagamentoSimulado(context,
+                    tipo: 'Retirar do cofrinho',
+                    valor: v,
+                    destinoNome: conta.nome.isEmpty ? 'Kleyson' : conta.nome,
+                    destinoDoc: mascararDoc(conta.cpfTeste),
+                    destinoInst:
+                        'Galaxy Pay (parceiro autorizado em preparação)',
+                    chave: 'Cofrinho Galaxy');
+                if (!confirmou || !context.mounted) return;
                 if (!conta.retirarCofrinho(v)) {
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                       content:
@@ -3141,293 +3159,426 @@ class _InicioTabState extends State<InicioTab> {
         // Autodetectação: digitou/colou a chave, já mostra quem recebe.
         final det = ehPix ? detectarChavePix(destinoCtrl.text) : null;
         return Padding(
-        padding: EdgeInsets.fromLTRB(
-            24, 24, 24, 24 + MediaQuery.of(ctx).viewInsets.bottom),
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(
-                switch (tipo) {
-                  'Pix' => Icons.bolt,
-                  'Cobrar QR' => Icons.qr_code_2,
-                  'Pagar boleto' => Icons.receipt_outlined,
-                  'Recarga telefone' => Icons.phone_iphone_outlined,
-                  'Transferir' => Icons.swap_horiz,
-                  'Depositar' => Icons.arrow_downward,
-                  _ => Icons.group_add_outlined,
-                },
-                color: dourado,
-                size: 56),
-            const SizedBox(height: 12),
-            Text('$tipo',
-                style: const TextStyle(
-                    color: texto, fontSize: 24, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text(
-                switch (tipo) {
-                  'Indicar' =>
-                    'Teu código: GALAXY-${conta.usuario.isEmpty ? 'TESTE' : conta.usuario.toUpperCase()}. No lançamento, indicação vale R\$ 10 + R\$ 10 após depósito de R\$ 10, com regras publicadas.',
-                  'Cobrar QR' =>
-                    'Mostra o QR pro cliente: ele digita o valor e a gorjeta. Confirmando aqui, o recebimento cai no saldo e no extrato.',
-                  'Pagar boleto' =>
-                    'Digita ou cola a linha digitável e o valor do boleto.',
-                  'Recarga telefone' =>
-                    'Recarga de celular pro número que tu escolher.',
-                  'Transferir' =>
-                    'Transferência pra uma chave Pix. Confere o destino antes de confirmar.',
-                  'Depositar' => 'O valor cai no saldo e aparece no extrato.',
-                  _ =>
-                    'Envia Pix pra uma chave. Confere o destino antes de confirmar.',
-                },
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: suave, height: 1.45)),
-            if (tipo == 'Cobrar QR') ...[
-              const SizedBox(height: 16),
-              Container(
-                width: 168,
-                height: 168,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16)),
-                child: GridView.count(
-                  crossAxisCount: 7,
-                  physics: const NeverScrollableScrollPhysics(),
-                  children: [
-                    for (var i = 0; i < 49; i++)
-                      Container(
-                        margin: const EdgeInsets.all(1.5),
-                        color: (i * 7 + i ~/ 7) % 3 == 0
-                            ? Colors.black
-                            : Colors.white,
-                      ),
-                  ],
-                ),
-              ),
+          padding: EdgeInsets.fromLTRB(
+              24, 24, 24, 24 + MediaQuery.of(ctx).viewInsets.bottom),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(
+                  switch (tipo) {
+                    'Pix' => Icons.bolt,
+                    'Cobrar QR' => Icons.qr_code_2,
+                    'Pagar boleto' => Icons.receipt_outlined,
+                    'Recarga telefone' => Icons.phone_iphone_outlined,
+                    'Transferir' => Icons.swap_horiz,
+                    'Depositar' => Icons.arrow_downward,
+                    _ => Icons.group_add_outlined,
+                  },
+                  color: dourado,
+                  size: 56),
+              const SizedBox(height: 12),
+              Text('$tipo',
+                  style: const TextStyle(
+                      color: texto, fontSize: 24, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              const Text('Simulação • valores fictícios',
+                  style: TextStyle(
+                      color: dourado,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
-              const Text('QR Galaxy Pay',
-                  style: TextStyle(color: suave, fontSize: 13)),
-            ],
-            if (tipo == 'Pix' ||
-                tipo == 'Transferir' ||
-                tipo == 'Pagar boleto' ||
-                tipo == 'Recarga telefone') ...[
-              const SizedBox(height: 16),
-              TextField(
-                controller: destinoCtrl,
-                onChanged: ehPix ? (_) => setSheet(() {}) : null,
-                keyboardType: tipo == 'Recarga telefone'
-                    ? TextInputType.phone
-                    : tipo != 'Pagar boleto'
-                        ? TextInputType.emailAddress
-                        : TextInputType.number,
-                inputFormatters:
-                    tipo == 'Recarga telefone' ? [_CelularFormatter()] : null,
-                style: const TextStyle(color: texto),
-                decoration: InputDecoration(
-                    labelText: tipo == 'Recarga telefone'
-                        ? 'Telefone com DDD'
-                        : tipo != 'Pagar boleto'
-                            ? 'Chave Pix'
-                            : 'Linha digitável',
-                    hintText: tipo == 'Recarga telefone'
-                        ? '(21) 99999-9999'
-                        : tipo != 'Pagar boleto'
-                            ? 'ex.: amigo@teste.com'
-                            : '00000.00000 00000.000000',
-                    labelStyle: const TextStyle(color: suave),
-                    hintStyle: const TextStyle(color: suave)),
-              ),
-            ],
-            if (ehPix) ...[
-              const SizedBox(height: 10),
-              if (destinoCtrl.text.trim().isEmpty)
-                const Text(exemplosChavePix,
-                    style: TextStyle(color: suave, fontSize: 12, height: 1.4))
-              else if (!det!.valida)
-                Text('⚠️ ${det.erro}',
-                    style: const TextStyle(
-                        color: erroCor, fontSize: 13, height: 1.4))
-              else if (det.conhecida)
+              Text(
+                  switch (tipo) {
+                    'Indicar' =>
+                      'Teu código: GALAXY-${conta.usuario.isEmpty ? 'TESTE' : conta.usuario.toUpperCase()}. No lançamento, indicação vale R\$ 10 + R\$ 10 após depósito de R\$ 10, com regras publicadas.',
+                    'Cobrar QR' =>
+                      'Mostra o QR pro cliente: ele digita o valor e a gorjeta. Confirmando aqui, o recebimento cai no saldo e no extrato.',
+                    'Pagar boleto' =>
+                      'Digita ou cola a linha digitável e o valor do boleto.',
+                    'Recarga telefone' =>
+                      'Recarga de celular pro número que tu escolher.',
+                    'Transferir' =>
+                      'Transferência pra uma chave Pix. Confere o destino antes de confirmar.',
+                    'Depositar' => 'O valor cai no saldo e aparece no extrato.',
+                    _ =>
+                      'Envia Pix pra uma chave. Confere o destino antes de confirmar.',
+                  },
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: suave, height: 1.45)),
+              if (tipo == 'Cobrar QR') ...[
+                const SizedBox(height: 16),
                 Container(
-                  width: double.infinity,
+                  width: 168,
+                  height: 168,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                      color: superficie2,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: ciano)),
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('✓ ${det.rotulo} detectada — quem recebe:',
-                            style: const TextStyle(
-                                color: ciano, fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 6),
-                        Text(det.destinatario!.nome,
-                            style: const TextStyle(
-                                color: texto,
-                                fontSize: 17,
-                                fontWeight: FontWeight.bold)),
-                        Text(
-                            'CPF/CNPJ ${det.destinatario!.docMascarado} · '
-                            '${det.destinatario!.instituicao}',
-                            style:
-                                const TextStyle(color: suave, height: 1.4)),
-                        const Text(
-                            'Confere se é essa pessoa mesmo antes de '
-                            'confirmar. No produto real, essa consulta é '
-                            'no DICT pelo parceiro autorizado.',
-                            style: TextStyle(
-                                color: suave, fontSize: 12, height: 1.4)),
-                      ]),
-                )
-              else ...[
-                Text(
-                    '⚠️ ${det.rotulo} válida, mas não achei essa chave '
-                    'no diretório de teste. Confere cada caractere — '
-                    'chave errada manda pra pessoa errada. No produto '
-                    'real, a consulta é no DICT pelo parceiro '
-                    'autorizado. Pra testar aqui, preenche quem recebe:',
-                    style: const TextStyle(
-                        color: dourado, fontSize: 13, height: 1.45)),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: nomeManualCtrl,
-                  style: const TextStyle(color: texto),
-                  decoration: const InputDecoration(
-                      labelText: 'Nome de quem recebe',
-                      labelStyle: TextStyle(color: suave)),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16)),
+                  child: GridView.count(
+                    crossAxisCount: 7,
+                    physics: const NeverScrollableScrollPhysics(),
+                    children: [
+                      for (var i = 0; i < 49; i++)
+                        Container(
+                          margin: const EdgeInsets.all(1.5),
+                          color: (i * 7 + i ~/ 7) % 3 == 0
+                              ? Colors.black
+                              : Colors.white,
+                        ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
+                const Text('QR Galaxy Pay',
+                    style: TextStyle(color: suave, fontSize: 13)),
+              ],
+              if (tipo == 'Pix' ||
+                  tipo == 'Transferir' ||
+                  tipo == 'Pagar boleto' ||
+                  tipo == 'Recarga telefone') ...[
+                const SizedBox(height: 16),
                 TextField(
-                  controller: instManualCtrl,
+                  controller: destinoCtrl,
+                  onChanged: ehPix ? (_) => setSheet(() {}) : null,
+                  keyboardType: tipo == 'Recarga telefone'
+                      ? TextInputType.phone
+                      : tipo != 'Pagar boleto'
+                          ? TextInputType.emailAddress
+                          : TextInputType.number,
+                  inputFormatters:
+                      tipo == 'Recarga telefone' ? [_CelularFormatter()] : null,
+                  style: const TextStyle(color: texto),
+                  decoration: InputDecoration(
+                      labelText: tipo == 'Recarga telefone'
+                          ? 'Telefone com DDD'
+                          : tipo != 'Pagar boleto'
+                              ? 'Chave Pix'
+                              : 'Linha digitável',
+                      hintText: tipo == 'Recarga telefone'
+                          ? '(21) 99999-9999'
+                          : tipo != 'Pagar boleto'
+                              ? 'ex.: amigo@teste.com'
+                              : '00000.00000 00000.000000',
+                      labelStyle: const TextStyle(color: suave),
+                      hintStyle: const TextStyle(color: suave)),
+                ),
+              ],
+              if (ehPix) ...[
+                const SizedBox(height: 10),
+                if (destinoCtrl.text.trim().isEmpty)
+                  const Text(exemplosChavePix,
+                      style: TextStyle(color: suave, fontSize: 12, height: 1.4))
+                else if (!det!.valida)
+                  Text('⚠️ ${det.erro}',
+                      style: const TextStyle(
+                          color: erroCor, fontSize: 13, height: 1.4))
+                else if (det.conhecida)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                        color: superficie2,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: ciano)),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('✓ ${det.rotulo} detectada — quem recebe:',
+                              style: const TextStyle(
+                                  color: ciano, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 6),
+                          Text(det.destinatario!.nome,
+                              style: const TextStyle(
+                                  color: texto,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold)),
+                          Text(
+                              'CPF/CNPJ ${det.destinatario!.docMascarado} · '
+                              '${det.destinatario!.instituicao}',
+                              style:
+                                  const TextStyle(color: suave, height: 1.4)),
+                          const Text(
+                              'Confere se é essa pessoa mesmo antes de '
+                              'confirmar. No produto real, essa consulta é '
+                              'no DICT pelo parceiro autorizado.',
+                              style: TextStyle(
+                                  color: suave, fontSize: 12, height: 1.4)),
+                        ]),
+                  )
+                else ...[
+                  Text(
+                      '⚠️ ${det.rotulo} válida, mas não achei essa chave '
+                      'no diretório de teste. Confere cada caractere — '
+                      'chave errada manda pra pessoa errada. No produto '
+                      'real, a consulta é no DICT pelo parceiro '
+                      'autorizado. Pra testar aqui, preenche quem recebe:',
+                      style: const TextStyle(
+                          color: dourado, fontSize: 13, height: 1.45)),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: nomeManualCtrl,
+                    style: const TextStyle(color: texto),
+                    decoration: const InputDecoration(
+                        labelText: 'Nome de quem recebe',
+                        labelStyle: TextStyle(color: suave)),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: instManualCtrl,
+                    style: const TextStyle(color: texto),
+                    decoration: const InputDecoration(
+                        labelText: 'Instituição de quem recebe (opcional)',
+                        labelStyle: TextStyle(color: suave)),
+                  ),
+                ],
+              ],
+              if (tipo != 'Indicar') ...[
+                const SizedBox(height: 16),
+                TextField(
+                  controller: valorCtrl,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: texto),
                   decoration: const InputDecoration(
-                      labelText: 'Instituição de quem recebe (opcional)',
+                      labelText: 'Valor (R\$)',
                       labelStyle: TextStyle(color: suave)),
                 ),
               ],
-            ],
-            if (tipo != 'Indicar') ...[
-              const SizedBox(height: 16),
-              TextField(
-                controller: valorCtrl,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                style: const TextStyle(color: texto),
-                decoration: const InputDecoration(
-                    labelText: 'Valor (R\$)',
-                    labelStyle: TextStyle(color: suave)),
-              ),
-            ],
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () {
-                  final v = double.tryParse(valorCtrl.text
-                          .replaceAll('.', '')
-                          .replaceAll(',', '.')) ??
-                      0;
-                  // Órbita Segura: fora do Wi-Fi de confiança,
-                  // Pix/transferência e boleto têm teto menor.
-                  final cache = CacheLocal.instancia;
-                  if (cache.foraDoWifiConfiavel &&
-                      ((tipo == 'Pix' && v > cache.limitePixForaDeCasa) ||
-                          (tipo == 'Pagar boleto' &&
-                              v > cache.tetoBoletoForaDeCasa))) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: Text(
-                            'Órbita Segura: fora do Wi-Fi de confiança, '
-                            '${tipo == 'Pix' ? 'Pix vai até ${reais(cache.limitePixForaDeCasa)}' : 'boleto vai até ${reais(cache.tetoBoletoForaDeCasa)}'} '
-                            'nesta versão. Ajusta em Início > Tudo num '
-                            'lugar só > Segurança.')));
-                    return;
-                  }
-                  if (tipo == 'Recarga telefone' &&
-                      destinoCtrl.text.replaceAll(RegExp(r'\D'), '').length <
-                          10) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                        content:
-                            Text('Digita o telefone com DDD pra recarregar.')));
-                    return;
-                  }
-                  if (ehPix) {
-                    final d = detectarChavePix(destinoCtrl.text);
-                    if (destinoCtrl.text.trim().isEmpty || !d.valida) {
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () async {
+                    final v = double.tryParse(valorCtrl.text
+                            .replaceAll('.', '')
+                            .replaceAll(',', '.')) ??
+                        0;
+                    // Órbita Segura: fora do Wi-Fi de confiança,
+                    // Pix/transferência e boleto têm teto menor.
+                    final cache = CacheLocal.instancia;
+                    if (cache.foraDoWifiConfiavel &&
+                        ((tipo == 'Pix' && v > cache.limitePixForaDeCasa) ||
+                            (tipo == 'Pagar boleto' &&
+                                v > cache.tetoBoletoForaDeCasa))) {
                       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                          content: Text(destinoCtrl.text.trim().isEmpty
-                              ? 'Escreve a chave Pix de quem vai receber.'
-                              : d.erro)));
+                          content: Text(
+                              'Órbita Segura: fora do Wi-Fi de confiança, '
+                              '${tipo == 'Pix' ? 'Pix vai até ${reais(cache.limitePixForaDeCasa)}' : 'boleto vai até ${reais(cache.tetoBoletoForaDeCasa)}'} '
+                              'nesta versão. Ajusta em Início > Tudo num '
+                              'lugar só > Segurança.')));
                       return;
                     }
-                    if (!d.conhecida &&
-                        nomeManualCtrl.text.trim().isEmpty) {
+                    if (tipo == 'Recarga telefone' &&
+                        destinoCtrl.text.replaceAll(RegExp(r'\D'), '').length <
+                            10) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          content: Text(
+                              'Digita o telefone com DDD pra recarregar.')));
+                      return;
+                    }
+                    if (ehPix) {
+                      final d = detectarChavePix(destinoCtrl.text);
+                      if (destinoCtrl.text.trim().isEmpty || !d.valida) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                            content: Text(destinoCtrl.text.trim().isEmpty
+                                ? 'Escreve a chave Pix de quem vai receber.'
+                                : d.erro)));
+                        return;
+                      }
+                      if (!d.conhecida && nomeManualCtrl.text.trim().isEmpty) {
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(const SnackBar(
+                                content: Text('Chave não encontrada no teste: '
+                                    'confere a chave ou preenche o nome '
+                                    'de quem recebe.')));
+                        return;
+                      }
+                    }
+                    if (tipo != 'Indicar') {
+                      if (v <= 0 ||
+                          (tipo != 'Depositar' &&
+                              tipo != 'Cobrar QR' &&
+                              v > conta.saldoSimulado)) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content: Text(
+                                    'Valor inválido ou maior que o saldo.')));
+                        return;
+                      }
+                      final detConf =
+                          ehPix ? detectarChavePix(destinoCtrl.text) : null;
+                      final confirmou = await confirmarPagamentoSimulado(
+                          context,
+                          tipo: tipo,
+                          valor: v,
+                          destinoNome: detConf?.destinatario?.nome ??
+                              (nomeManualCtrl.text.trim().isNotEmpty
+                                  ? nomeManualCtrl.text.trim()
+                                  : switch (tipo) {
+                                      'Pagar boleto' =>
+                                        'Beneficiário do boleto',
+                                      'Recarga telefone' =>
+                                        'Telefone ${mascararChave(destinoCtrl.text)}',
+                                      'Depositar' => 'Tua conta Galaxy Pay',
+                                      'Cobrar QR' => 'Tua conta Galaxy Pay',
+                                      _ => 'Destinatário da chave Pix',
+                                    }),
+                          destinoDoc: detConf?.destinatario?.docMascarado ??
+                              mascararDoc(ehPix ? destinoCtrl.text : ''),
+                          destinoInst: detConf?.destinatario?.instituicao ??
+                              (instManualCtrl.text.trim().isNotEmpty
+                                  ? instManualCtrl.text.trim()
+                                  : switch (tipo) {
+                                      'Pagar boleto' =>
+                                        'Banco / instituição recebedora do boleto',
+                                      'Recarga telefone' => 'Operadora',
+                                      _ =>
+                                        'Galaxy Pay (parceiro autorizado em preparação)',
+                                    }),
+                          chave: tipo == 'Depositar' || tipo == 'Cobrar QR'
+                              ? 'QR / chave Galaxy Pay'
+                              : mascararChave(destinoCtrl.text));
+                      if (!confirmou || !context.mounted) return;
+                    }
+                    final ok = switch (tipo) {
+                      'Pix' => conta.pixSimulado(v,
+                          chaveIdempotencia: chaveIdempotencia,
+                          destino: destinoCtrl.text.trim(),
+                          destinatarioNomeManual: nomeManualCtrl.text,
+                          destinatarioInstManual: instManualCtrl.text),
+                      'Transferir' => conta.pixSimulado(v,
+                          chaveIdempotencia: chaveIdempotencia,
+                          destino: destinoCtrl.text.trim(),
+                          transferencia: true,
+                          destinatarioNomeManual: nomeManualCtrl.text,
+                          destinatarioInstManual: instManualCtrl.text),
+                      'Depositar' => conta.cobrarQrSimulado(v, deposito: true),
+                      'Pagar boleto' => conta.pagarBoletoSimulado(v,
+                          chaveIdempotencia: chaveIdempotencia,
+                          codigo: destinoCtrl.text.trim()),
+                      'Recarga telefone' => conta.recargaSimulada(v,
+                          chaveIdempotencia: chaveIdempotencia,
+                          numero: destinoCtrl.text.trim()),
+                      'Cobrar QR' => conta.cobrarQrSimulado(v),
+                      _ => true,
+                    };
+                    if (!ok) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          content:
+                              Text('Valor inválido ou maior que o saldo.')));
+                      return;
+                    }
+                    setState(() {});
+                    Navigator.pop(ctx);
+                    if (tipo == 'Indicar') {
                       ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text(
-                                  'Chave não encontrada no teste: '
-                                  'confere a chave ou preenche o nome '
-                                  'de quem recebe.')));
-                      return;
+                          const SnackBar(content: Text('Pronto!')));
+                    } else {
+                      mostrarComprovante(context, conta.movimentos.first);
                     }
-                  }
-                  final ok = switch (tipo) {
-                    'Pix' => conta.pixSimulado(v,
-                        chaveIdempotencia: chaveIdempotencia,
-                        destino: destinoCtrl.text.trim(),
-                        destinatarioNomeManual: nomeManualCtrl.text,
-                        destinatarioInstManual: instManualCtrl.text),
-                    'Transferir' => conta.pixSimulado(v,
-                        chaveIdempotencia: chaveIdempotencia,
-                        destino: destinoCtrl.text.trim(),
-                        transferencia: true,
-                        destinatarioNomeManual: nomeManualCtrl.text,
-                        destinatarioInstManual: instManualCtrl.text),
-                    'Depositar' => conta.cobrarQrSimulado(v, deposito: true),
-                    'Pagar boleto' => conta.pagarBoletoSimulado(v,
-                        chaveIdempotencia: chaveIdempotencia,
-                        codigo: destinoCtrl.text.trim()),
-                    'Recarga telefone' => conta.recargaSimulada(v,
-                        chaveIdempotencia: chaveIdempotencia,
-                        numero: destinoCtrl.text.trim()),
-                    'Cobrar QR' => conta.cobrarQrSimulado(v),
-                    _ => true,
-                  };
-                  if (!ok) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                        content: Text('Valor inválido ou maior que o saldo.')));
-                    return;
-                  }
-                  setState(() {});
-                  Navigator.pop(ctx);
-                  if (tipo == 'Indicar') {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Pronto!')));
-                  } else {
-                    mostrarComprovante(context, conta.movimentos.first);
-                  }
-                },
-                child: Text(switch (tipo) {
-                  'Indicar' => 'Entendi',
-                  'Cobrar QR' => 'Confirmar recebimento',
-                  'Pagar boleto' => 'Pagar boleto',
-                  'Recarga telefone' => 'Recarregar',
-                  'Transferir' => 'Transferir',
-                  'Depositar' => 'Depositar',
-                  _ => 'Enviar Pix',
-                }),
+                  },
+                  child: Text(switch (tipo) {
+                    'Indicar' => 'Entendi',
+                    'Cobrar QR' => 'Confirmar recebimento',
+                    'Pagar boleto' => 'Pagar boleto',
+                    'Recarga telefone' => 'Recarregar',
+                    'Transferir' => 'Transferir',
+                    'Depositar' => 'Depositar',
+                    _ => 'Enviar Pix',
+                  }),
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancelar')),
-          ]),
-        ),
+              const SizedBox(height: 8),
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancelar')),
+            ]),
+          ),
         );
       }),
     );
   }
+}
+
+/// Passo 4 — tela de confirmação antes de pagar (simulação).
+/// Mostra valor, tipo e destino mascarado; só executa se confirmar.
+Future<bool> confirmarPagamentoSimulado(BuildContext context,
+    {required String tipo,
+    required double valor,
+    required String destinoNome,
+    required String destinoDoc,
+    required String destinoInst,
+    required String chave}) async {
+  Widget linha(String rotulo, String v) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+              width: 128,
+              child: Text(rotulo,
+                  style: const TextStyle(color: suave, fontSize: 13))),
+          Expanded(
+              child: Text(v,
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                      color: texto, fontWeight: FontWeight.w600))),
+        ]),
+      );
+  final r = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: superficie,
+    shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    builder: (ctx) => Padding(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.fact_check_outlined, color: ciano, size: 52),
+          const SizedBox(height: 10),
+          const Text('Confere antes de confirmar',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  color: texto, fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          const Text('Simulação • valores fictícios • nenhum dinheiro real',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  color: dourado, fontSize: 13, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 16),
+          Text(reais(valor),
+              style: const TextStyle(
+                  color: dourado, fontSize: 34, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 16),
+          linha('Tipo', tipo),
+          const Align(
+              alignment: Alignment.centerLeft,
+              child: Text('Destino',
+                  style: TextStyle(
+                      color: texto,
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold))),
+          const SizedBox(height: 10),
+          linha('Nome', destinoNome),
+          linha('CPF/CNPJ', destinoDoc),
+          linha('Instituição', destinoInst),
+          linha('Chave / código', chave),
+          linha('Saldo atual', reais(conta.saldoSimulado)),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Confirmar pagamento simulado'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Voltar e corrigir')),
+        ]),
+      ),
+    ),
+  );
+  return r ?? false;
 }
 
 /// Comprovante completo: pra onde foi, de quem é, CPF/CNPJ mascarado
@@ -3469,8 +3620,8 @@ void mostrarComprovante(BuildContext context, Movimento mov) {
               style: const TextStyle(
                   color: dourado, fontSize: 34, fontWeight: FontWeight.bold)),
           Text('✓ ${mov.status}',
-              style: const TextStyle(
-                  color: ciano, fontWeight: FontWeight.w700)),
+              style:
+                  const TextStyle(color: ciano, fontWeight: FontWeight.w700)),
           const SizedBox(height: 20),
           linha('Data e hora', mov.dataHora),
           linha('Tipo', mov.titulo),
@@ -3687,7 +3838,6 @@ class _ExtratoTabState extends State<ExtratoTab> {
       ],
     );
   }
-
 }
 
 class CartaoTab extends StatefulWidget {
@@ -3709,7 +3859,8 @@ class _CartaoTabState extends State<CartaoTab> {
         child: Column(children: filhos),
       );
 
-  Widget _opcao(IconData icone, String titulo, String sub, VoidCallback onTap) =>
+  Widget _opcao(
+          IconData icone, String titulo, String sub, VoidCallback onTap) =>
       ListTile(
         leading: Icon(icone, color: ciano),
         title: Text(titulo,
@@ -3724,7 +3875,9 @@ class _CartaoTabState extends State<CartaoTab> {
     Widget linha(String r, String v) => Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: Row(children: [
-            SizedBox(width: 84, child: Text(r, style: const TextStyle(color: suave))),
+            SizedBox(
+                width: 84,
+                child: Text(r, style: const TextStyle(color: suave))),
             Expanded(
                 child: SelectableText(v,
                     style: const TextStyle(
@@ -3738,9 +3891,13 @@ class _CartaoTabState extends State<CartaoTab> {
         title: Text(virtual ? 'Cartão virtual' : 'Cartão físico',
             style: const TextStyle(color: texto, fontWeight: FontWeight.bold)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          linha('Número',
-              virtual ? conta.numeroVirtualCompleto : conta.numeroFisicoCompleto),
-          linha('Validade', virtual ? conta.validadeVirtual : conta.validadeFisico),
+          linha(
+              'Número',
+              virtual
+                  ? conta.numeroVirtualCompleto
+                  : conta.numeroFisicoCompleto),
+          linha('Validade',
+              virtual ? conta.validadeVirtual : conta.validadeFisico),
           linha('CVV', virtual ? conta.cvvVirtual : conta.cvvFisico),
           linha('Nome',
               conta.nome.isEmpty ? 'CLIENTE GALAXY' : conta.nome.toUpperCase()),
@@ -3921,7 +4078,9 @@ class _CartaoTabState extends State<CartaoTab> {
             _opcao(Icons.visibility_outlined, 'Ver número do virtual',
                 conta.numeroVirtual, () => _verNumero(virtual: true)),
             const Divider(color: CoresGalaxy.borda, height: 1),
-            _opcao(Icons.receipt_long_outlined, 'Ver extrato do cartão',
+            _opcao(
+                Icons.receipt_long_outlined,
+                'Ver extrato do cartão',
                 'Compras do virtual aparecem no extrato',
                 () => widget.irPara(1)),
           ]),
@@ -3941,8 +4100,8 @@ class _CartaoTabState extends State<CartaoTab> {
             leading: const Icon(Icons.local_shipping_outlined, color: ciano),
             title: const Text('Entrega do físico',
                 style: TextStyle(color: texto, fontWeight: FontWeight.w600)),
-            subtitle: Text(conta.fisicoStatus,
-                style: const TextStyle(color: suave)),
+            subtitle:
+                Text(conta.fisicoStatus, style: const TextStyle(color: suave)),
             minTileHeight: 56,
           ),
           const Divider(color: CoresGalaxy.borda, height: 1),
@@ -3955,9 +4114,7 @@ class _CartaoTabState extends State<CartaoTab> {
             title: const Text('Bloquear cartão físico',
                 style: TextStyle(color: texto, fontWeight: FontWeight.w600)),
             subtitle: Text(
-                conta.cartaoBloqueado
-                    ? 'Bloqueado na hora.'
-                    : 'Desbloqueado.',
+                conta.cartaoBloqueado ? 'Bloqueado na hora.' : 'Desbloqueado.',
                 style: const TextStyle(color: suave)),
             onChanged: (v) => setState(() => conta.cartaoBloqueado = v),
           ),
@@ -3968,11 +4125,11 @@ class _CartaoTabState extends State<CartaoTab> {
           _opcao(
               Icons.trending_up_outlined,
               'Limite diário: ${reais(conta.limiteDiario)}',
-              'Pedir aumento de limite',
-              () {
+              'Pedir aumento de limite', () {
             if (conta.aumentarLimite()) {
               setState(() {});
-              _aviso('Limite diário aumentado pra ${reais(conta.limiteDiario)}.');
+              _aviso(
+                  'Limite diário aumentado pra ${reais(conta.limiteDiario)}.');
             } else {
               _aviso('Limite diário já tá no máximo: R\$ 10.000.');
             }

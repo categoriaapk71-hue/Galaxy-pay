@@ -1,0 +1,15 @@
+name: galaxy_cofre
+description: Cofre local Galaxy Pay (AES-256-GCM, chave no Android Keystore).
+version: 1.0.0
+publish_to: 'none'
+environment:
+  sdk: ^3.5.4
+dependencies:
+  flutter:
+    sdk: flutter
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: br.galaxypay.cofre
+        pluginClass: GalaxyCofrePlugin

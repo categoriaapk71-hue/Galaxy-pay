@@ -80,14 +80,11 @@ void main() {
     await tester.scrollUntilVisible(find.text('Gerar CPF de teste'), 300,
         scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).at(0), 'Maria Teste');
-    await tester.enterText(find.byType(TextFormField).at(1), 'MARIA.Teste');
+    // Passo 3: etapa 1 é CPF (campo 0), nome (1) e usuário (2).
     await tester.tap(find.text('Gerar CPF de teste'));
     await tester.pump();
-    await tester.scrollUntilVisible(find.byType(TextFormField).at(3), 200,
-        scrollable: find.byType(Scrollable).first);
-    await tester.enterText(find.byType(TextFormField).at(3), 'maria@teste.com');
-    await tester.enterText(find.byType(TextFormField).at(4), '21999999999');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Maria Teste');
+    await tester.enterText(find.byType(TextFormField).at(2), 'MARIA.Teste');
     await tester.pump();
     await tester.scrollUntilVisible(find.text('Continuar'), 200,
         scrollable: find.byType(Scrollable).first);
@@ -159,6 +156,14 @@ void main() {
     expect(find.text('Maria Exemplo'), findsOneWidget);
     await tester.tap(find.text('Enviar Pix'));
     await tester.pumpAndSettle();
+    // Passo 4: confirmação antes de pagar, destino detectado mascarado.
+    expect(find.text('Confere antes de confirmar'), findsOneWidget);
+    expect(find.text('Maria Exemplo'), findsWidgets);
+    await tester.scrollUntilVisible(
+        find.text('Confirmar pagamento simulado'), 200,
+        scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Confirmar pagamento simulado'));
+    await tester.pumpAndSettle();
     expect(find.text('Comprovante'), findsOneWidget);
     expect(find.text('Destino'), findsOneWidget);
     expect(find.text('Origem'), findsOneWidget);
@@ -185,6 +190,12 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '21999999999');
     await tester.tap(find.text('Recarregar'));
     await tester.pumpAndSettle();
+    expect(find.text('Confere antes de confirmar'), findsOneWidget);
+    await tester.scrollUntilVisible(
+        find.text('Confirmar pagamento simulado'), 200,
+        scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Confirmar pagamento simulado'));
+    await tester.pumpAndSettle();
     expect(find.text('Comprovante'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Voltar pra conta'), 200,
         scrollable: find.byType(Scrollable).last);
@@ -198,6 +209,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cofrinho Galaxy'), findsOneWidget);
     await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Confere antes de confirmar'), findsOneWidget);
+    await tester.scrollUntilVisible(
+        find.text('Confirmar pagamento simulado'), 200,
+        scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Confirmar pagamento simulado'));
     await tester.pumpAndSettle();
     expect(find.text('Comprovante'), findsOneWidget);
     expect(find.textContaining('Guardado no cofrinho'), findsWidgets);
@@ -735,8 +752,7 @@ void main() {
     expect(tel.valida, isTrue);
     expect(tel.destinatario?.nome, 'João Exemplo');
 
-    final aleatoria =
-        detectarChavePix('123e4567-e89b-12d3-a456-426614174000');
+    final aleatoria = detectarChavePix('123e4567-e89b-12d3-a456-426614174000');
     expect(aleatoria.tipo, 'Aleatória');
     expect(aleatoria.destinatario?.nome, 'Ana Exemplo');
 
@@ -755,15 +771,13 @@ void main() {
   });
 
   test('pix detectado e manual caem no comprovante', () {
-    expect(
-        conta.pixSimulado(5, destino: 'maria.exemplo@teste.com'), isTrue);
+    expect(conta.pixSimulado(5, destino: 'maria.exemplo@teste.com'), isTrue);
     var mov = conta.movimentos.first;
     expect(mov.destinatarioNome, 'Maria Exemplo');
     expect(mov.destinatarioDoc, '***.444.777-**');
     expect(mov.destinatarioInst, contains('Banco Exemplo'));
     expect(mov.textoComprovante, contains('Maria Exemplo'));
-    expect(mov.textoComprovante,
-        isNot(contains('maria.exemplo@teste.com')));
+    expect(mov.textoComprovante, isNot(contains('maria.exemplo@teste.com')));
 
     expect(
         conta.pixSimulado(5,

@@ -1,12 +1,14 @@
 name: galaxy_pay
 description: "Galaxy Pay - conta digital em desenvolvimento, com parceiro autorizado em preparação."
 publish_to: 'none'
-version: 1.0.12+24
+version: 1.0.17+29
 environment:
   sdk: ^3.5.4
 dependencies:
   flutter:
     sdk: flutter
+  galaxy_cofre:
+    path: plugins/galaxy_cofre
 dev_dependencies:
   flutter_test:
     sdk: flutter

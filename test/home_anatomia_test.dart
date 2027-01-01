@@ -86,7 +86,8 @@ void main() {
               saldo: 1000,
               limiteDiario: 2000,
               bloqueado: false,
-              aoBloquear: _nadaBool),
+              aoBloquear: _nadaBool,
+              saldoVisivel: false),
         ]),
       ),
     ));
@@ -96,7 +97,12 @@ void main() {
     expect(find.byTooltip('Ajuda'), findsOneWidget);
     expect(find.byTooltip('Convidar'), findsOneWidget);
     expect(find.text('Conta'), findsOneWidget);
-    expect(find.text('R\$ ••••••'), findsOneWidget);
+    expect(find.text('R\$ ••••••'), findsWidgets);
+    expect(find.textContaining('Valores de demonstração'), findsOneWidget);
+    expect(find.text('Saldo fictício de demonstração'), findsOneWidget);
+    expect(find.text('Pagar'), findsOneWidget);
+    expect(find.text('Transferir'), findsOneWidget);
+    expect(find.text('Depositar'), findsOneWidget);
     expect(find.text('Área Pix'), findsOneWidget);
     expect(find.text('Meus cartões'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Sem fatura — é pré-pago'), 200,

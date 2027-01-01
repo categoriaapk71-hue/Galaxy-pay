@@ -25,6 +25,10 @@
 // - Biometria: PREPARADA e simulada, opcional antes da home
 //   (ConfigDesbloqueio). Não coleta digital/rosto nem trava o
 //   teste; a chamada real ao aparelho entra com o lançamento.
+// - Banco local seguro (Passo 5): cache home/saldo/extrato
+//   cifrado AES-256-GCM, chave gerada no aparelho e guardada no
+//   Android Keystore (MainActivity), nunca no código. Offline
+//   abre do cache; pendência sincroniza quando a rede voltar.
 // - Segredo NUNCA no app: chave de parceiro, token e senha de
 //   banco ficam só no servidor/cofre. O app só guarda dado de
 //   teste no aparelho.

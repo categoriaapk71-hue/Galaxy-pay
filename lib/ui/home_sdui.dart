@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../core/design_tokens.dart';
 import '../core/sdui.dart';
+import '../data/cache_local.dart';
 import '../data/conta.dart' show reais;
 import '../model/modelos_home.dart';
 import 'tema.dart';
@@ -18,7 +19,11 @@ class SecoesSduiHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final secoes = lerSduiHome(sduiHomeLocalJson);
+    // Offline-first: último JSON do servidor guardado cifrado no
+    // aparelho; sem cache (primeira vez) usa o local simulado.
+    final emCache = CacheLocal.instancia.homeSduiJsonCache;
+    var secoes = emCache.isEmpty ? const <SduiSecao>[] : lerSduiHome(emCache);
+    if (secoes.isEmpty) secoes = lerSduiHome(sduiHomeLocalJson);
     if (secoes.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -109,7 +114,6 @@ class _Secao extends StatelessWidget {
 // de ações, Meus cartões e cartão pré-pago. Coluna rolável monta
 // os blocos; cada bloco recebe dado e callback, sem regra escondida.
 
-
 /// Cabeçalho espacial: avatar, olho, ajuda, convidar e saudação.
 class TopHeaderGalaxy extends StatelessWidget {
   const TopHeaderGalaxy({
@@ -121,6 +125,7 @@ class TopHeaderGalaxy extends StatelessWidget {
     required this.aoConvidar,
     this.aoAvisos,
     this.aoOpcoes,
+    this.aoPerfil,
   });
 
   final String nome;
@@ -130,6 +135,7 @@ class TopHeaderGalaxy extends StatelessWidget {
   final VoidCallback aoConvidar;
   final VoidCallback? aoAvisos;
   final VoidCallback? aoOpcoes;
+  final VoidCallback? aoPerfil;
 
   @override
   Widget build(BuildContext context) {
@@ -143,14 +149,22 @@ class TopHeaderGalaxy extends StatelessWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: GalaxyTheme.cianoPrincipal,
-            child: Text(primeiro.isEmpty ? 'G' : primeiro[0].toUpperCase(),
-                style: const TextStyle(
-                    color: CoresGalaxy.tinta,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20)),
+          Semantics(
+            button: aoPerfil != null,
+            label: 'Perfil de $primeiro',
+            child: InkWell(
+              onTap: aoPerfil,
+              customBorder: const CircleBorder(),
+              child: CircleAvatar(
+                radius: 24,
+                backgroundColor: GalaxyTheme.cianoPrincipal,
+                child: Text(primeiro.isEmpty ? 'G' : primeiro[0].toUpperCase(),
+                    style: const TextStyle(
+                        color: CoresGalaxy.tinta,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20)),
+              ),
+            ),
           ),
           const Spacer(),
           IconButton(
@@ -196,7 +210,7 @@ class TopHeaderGalaxy extends StatelessWidget {
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
                 color: GalaxyTheme.texto)),
-        const Text('Teu dinheiro, tua órbita. 🚀',
+        const Text('Teu dinheiro, tua órbita. 🚀 • Valores de demonstração',
             style: TextStyle(color: GalaxyTheme.textoSuave)),
       ]),
     );
@@ -233,6 +247,12 @@ class AccountSectionGalaxy extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: EspacoGalaxy.sm),
+      const Text('Saldo fictício de demonstração',
+          style: TextStyle(
+              color: CoresGalaxy.dourado,
+              fontSize: 12,
+              fontWeight: FontWeight.bold)),
+      const SizedBox(height: 4),
       Semantics(
         label: saldoVisivel ? 'Saldo da conta' : 'Saldo oculto',
         child: Text(saldoVisivel ? reais(saldo) : 'R\$ ••••••',
@@ -341,12 +361,14 @@ class PrepaidCardSectionGalaxy extends StatelessWidget {
     required this.limiteDiario,
     required this.bloqueado,
     required this.aoBloquear,
+    this.saldoVisivel = true,
   });
 
   final double saldo;
   final double limiteDiario;
   final bool bloqueado;
   final ValueChanged<bool> aoBloquear;
+  final bool saldoVisivel;
 
   Widget _linha(String rotulo, String valor) => Row(children: [
         Expanded(
@@ -377,9 +399,11 @@ class PrepaidCardSectionGalaxy extends StatelessWidget {
         child: Column(children: [
           _linha('Fatura', 'Sem fatura — é pré-pago'),
           const SizedBox(height: 10),
-          _linha('Saldo pra gastar', reais(saldo)),
+          _linha(
+              'Saldo pra gastar', saldoVisivel ? reais(saldo) : 'R\$ ••••••'),
           const SizedBox(height: 10),
-          _linha('Limite diário', 'até ${reais(limiteDiario)}'),
+          _linha('Limite diário',
+              saldoVisivel ? 'até ${reais(limiteDiario)}' : 'R\$ ••••••'),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Bloquear na hora',
