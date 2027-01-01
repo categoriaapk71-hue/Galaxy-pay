@@ -1,14 +1,16 @@
 // Registro central das features: a casca e o SDUI consultam aqui.
-// Feature nova = pasta própria + uma linha nesta lista.
-import 'ajuda/feature_ajuda.dart';
-import 'cartao/feature_cartao.dart';
-import 'cofrinho/feature_cofrinho.dart';
+// Feature nova = definição em feature_galaxy.dart + uma linha nesta lista.
 import 'feature_galaxy.dart';
-import 'pix/feature_pix.dart';
 
 const featuresGalaxy = <FeatureGalaxy>[
+  featureAutenticacao,
+  featureHome,
   featurePix,
+  featurePagamentos,
   featureCartao,
+  featureExtrato,
+  featurePerfil,
+  featureNotificacoes,
   featureCofrinho,
   featureAjuda,
 ];

@@ -9,12 +9,7 @@ import 'package:galaxy_pay/main.dart';
 import 'package:galaxy_pay/ui/pix_modalidades.dart';
 import 'package:galaxy_pay/ui/cartao_detalhe.dart';
 import 'package:galaxy_pay/ui/central_protecao.dart';
-import 'package:galaxy_pay/ui/conhecer_galaxy.dart';
-import 'package:galaxy_pay/ui/privacidade_seguranca.dart';
-import 'package:galaxy_pay/ui/seguranca_digital.dart';
 import 'package:galaxy_pay/ui/seu_dinheiro.dart';
-import 'package:galaxy_pay/ui/sobre_galaxy.dart';
-import 'package:galaxy_pay/ui/tudo_num_lugar.dart';
 
 void main() {
   test('senha: primeira maiuscula, resto minusculo, numero e simbolo', () {

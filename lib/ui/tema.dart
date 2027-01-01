@@ -4,6 +4,8 @@
 // órbita, TON 618, Galaxy Coin e o slogan "Teu dinheiro, tua órbita.".
 import 'package:flutter/material.dart';
 
+import '../core/design_tokens.dart' show RaioGalaxy;
+
 abstract final class CoresGalaxy {
   static const fundoEscuro = Color(0xFF04081A);
   static const superficie = Color(0xFF0B1533);
@@ -117,5 +119,88 @@ ThemeData temaGalaxyEscuro() {
       labelTextStyle: WidgetStateProperty.all(
           const TextStyle(fontSize: 13, color: CoresGalaxy.texto)),
     ),
+  );
+}
+
+// Tema Galaxy (tokens/formas) e transições leves.
+
+// ui/theme Galaxy Pay: cores, tipografia e formas arredondadas
+// num lugar só. Identidade própria: espaço profundo, ciano e
+// dourado — nunca roxo nem marca de outro banco.
+
+
+
+abstract final class GalaxyTheme {
+  static const cianoPrincipal = CoresGalaxy.ciano;
+  static const douradoPrincipal = CoresGalaxy.dourado;
+  static const fundoEspacial = CoresGalaxy.fundoEscuro;
+  static const superficie = CoresGalaxy.superficie;
+  static const superficieAtalho = CoresGalaxy.superficie2;
+  static const texto = CoresGalaxy.texto;
+  static const textoSuave = CoresGalaxy.suave;
+  static const borda = CoresGalaxy.borda;
+
+  static const gradienteCabecalho = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF0A2A5E), Color(0xFF071228), fundoEspacial],
+  );
+
+  static RoundedRectangleBorder formaCard([double raio = RaioGalaxy.card]) =>
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(raio));
+
+  static BoxDecoration decoracaoCard(
+          {Color? cor, double raio = RaioGalaxy.card}) =>
+      BoxDecoration(
+        color: cor ?? superficie,
+        borderRadius: BorderRadius.circular(raio),
+        border: Border.all(color: borda),
+      );
+}
+
+// UI: transições leves (flutter-animating-apps).
+// Só fade + slide curto (transform/opacity), sem blur/partícula/loop: Moto E13 Go.
+// Respeita "remover animações" do sistema (MediaQuery.disableAnimations).
+
+const duracaoTransicao = Duration(milliseconds: 260);
+
+Route<T> rotaAnimada<T>(Widget pagina, {RouteSettings? settings}) =>
+    PageRouteBuilder<T>(
+      settings: settings,
+      transitionDuration: duracaoTransicao,
+      reverseTransitionDuration: duracaoTransicao,
+      pageBuilder: (_, __, ___) => pagina,
+      transitionsBuilder: (context, animacao, _, filho) {
+        if (MediaQuery.of(context).disableAnimations) return filho;
+        final curva =
+            CurvedAnimation(parent: animacao, curve: Curves.easeOutCubic);
+        return FadeTransition(
+          opacity: curva,
+          child: SlideTransition(
+            position:
+                Tween<Offset>(begin: const Offset(0.04, 0), end: Offset.zero)
+                    .animate(curva),
+            child: filho,
+          ),
+        );
+      },
+    );
+
+/// Troca de etapa/aba: fade + slide curto, ou corte seco se reduced motion.
+Widget transicaoSuave(BuildContext context, Widget filho, Key chave) {
+  final semAnimacao = MediaQuery.of(context).disableAnimations;
+  return AnimatedSwitcher(
+    duration: semAnimacao ? Duration.zero : duracaoTransicao,
+    switchInCurve: Curves.easeOutCubic,
+    switchOutCurve: Curves.easeInCubic,
+    transitionBuilder: (filho, animacao) => FadeTransition(
+      opacity: animacao,
+      child: SlideTransition(
+        position: Tween<Offset>(begin: const Offset(0.03, 0), end: Offset.zero)
+            .animate(animacao),
+        child: filho,
+      ),
+    ),
+    child: KeyedSubtree(key: chave, child: filho),
   );
 }

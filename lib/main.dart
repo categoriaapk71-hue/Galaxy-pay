@@ -8,21 +8,13 @@ import 'data/api_client.dart';
 import 'data/cache_local.dart';
 import 'data/conta.dart';
 import 'data/pix_chave.dart';
-import 'ui/animacao.dart';
 import 'ui/cartao_detalhe.dart';
 import 'ui/central_protecao.dart';
-import 'ui/conhecer_galaxy.dart';
-import 'ui/estado_app.dart';
 import 'ui/home_sdui.dart';
-import 'ui/screens/home/home_components.dart';
 import 'viewmodel/home_view_model.dart';
 import 'ui/pix_modalidades.dart';
-import 'ui/privacidade_seguranca.dart';
 import 'ui/tema.dart';
-import 'ui/seguranca_digital.dart';
 import 'ui/seu_dinheiro.dart';
-import 'ui/sobre_galaxy.dart';
-import 'ui/tudo_num_lugar.dart';
 
 export 'core/validacao.dart';
 
@@ -2411,6 +2403,12 @@ class _InicioTabState extends State<InicioTab> {
             'abrir_cartao': () => widget.irPara(2),
             'abrir_ajuda': () => widget.irPara(3),
             'abrir_seguranca': _opcoes,
+            'abrir_home': () => widget.irPara(0),
+            'abrir_boleto': () => _acaoSimulada(context, 'Pagar boleto'),
+            'abrir_recarga': () => _acaoSimulada(context, 'Recarga telefone'),
+            'abrir_extrato': () => widget.irPara(1),
+            'abrir_perfil': _opcoes,
+            'abrir_notificacoes': () => abrirNotificacoes(context),
           }),
           const SizedBox(height: 8),
           MyCardsBannerGalaxy(aoTocar: () => widget.irPara(2)),

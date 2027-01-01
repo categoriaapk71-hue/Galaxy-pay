@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:galaxy_pay/data/cache_local.dart';
 import 'package:galaxy_pay/data/conta.dart';
 import 'package:galaxy_pay/model/modelos_home.dart';
-import 'package:galaxy_pay/ui/screens/home/home_components.dart';
-import 'package:galaxy_pay/ui/theme/galaxy_theme.dart';
+import 'package:galaxy_pay/ui/home_sdui.dart';
+import 'package:galaxy_pay/ui/tema.dart';
 import 'package:galaxy_pay/viewmodel/home_view_model.dart';
 
 void main() {
