@@ -2769,6 +2769,10 @@ class _InicioTabState extends State<InicioTab> {
   }
 
   void _acaoSimulada(BuildContext context, String tipo) {
+    // Chave única de idempotência por intenção: repetir/toque duplo
+    // reconhece a mesma chave e não debita duas vezes.
+    final chaveIdempotencia =
+        '$tipo-${DateTime.now().microsecondsSinceEpoch}';
     final valorCtrl = TextEditingController(text: '10,00');
     final destinoCtrl = TextEditingController();
     showModalBottomSheet<void>(
@@ -2880,9 +2884,9 @@ class _InicioTabState extends State<InicioTab> {
                           .replaceAll(',', '.')) ??
                       0;
                   final ok = switch (tipo) {
-                    'Pix' => conta.pixSimulado(v),
-                    'Pagar boleto' => conta.pagarBoletoSimulado(v),
-                    'Recarga' => conta.recargaSimulada(v),
+                    'Pix' => conta.pixSimulado(v, chaveIdempotencia: chaveIdempotencia),
+                    'Pagar boleto' => conta.pagarBoletoSimulado(v, chaveIdempotencia: chaveIdempotencia),
+                    'Recarga' => conta.recargaSimulada(v, chaveIdempotencia: chaveIdempotencia),
                     'Cobrar QR' => conta.cobrarQrSimulado(v),
                     _ => true,
                   };

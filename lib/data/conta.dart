@@ -51,8 +51,14 @@ class Conta {
     const Movimento('Saldo inicial', 'Valor fictício do protótipo', 1000),
   ];
 
-  bool pixSimulado(double valor) {
+  // Idempotência: mesma chave nunca debita duas vezes (toque duplo/retry).
+  final Set<String> _chavesIdempotencia = {};
+  bool _chaveNova(String? chave) =>
+      chave == null || _chavesIdempotencia.add(chave);
+
+  bool pixSimulado(double valor, {String? chaveIdempotencia}) {
     if (valor <= 0 || valor > saldoSimulado) return false;
+    if (!_chaveNova(chaveIdempotencia)) return false;
     saldoSimulado -= valor;
     movimentos.insert(
         0,
@@ -61,8 +67,9 @@ class Conta {
     return true;
   }
 
-  bool pagarBoletoSimulado(double valor) {
+  bool pagarBoletoSimulado(double valor, {String? chaveIdempotencia}) {
     if (valor <= 0 || valor > saldoSimulado) return false;
+    if (!_chaveNova(chaveIdempotencia)) return false;
     saldoSimulado -= valor;
     movimentos.insert(
         0,
@@ -81,8 +88,9 @@ class Conta {
     return true;
   }
 
-  bool recargaSimulada(double valor) {
+  bool recargaSimulada(double valor, {String? chaveIdempotencia}) {
     if (valor <= 0 || valor > saldoSimulado) return false;
+    if (!_chaveNova(chaveIdempotencia)) return false;
     saldoSimulado -= valor;
     movimentos.insert(
         0,

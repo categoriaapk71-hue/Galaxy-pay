@@ -146,4 +146,18 @@ void main() {
     expect(conta.aumentarLimite(), isTrue);
     expect(conta.limiteDiario, limiteAntes + 1000);
   });
+  test('pix com mesma chave de idempotencia nao debita duas vezes', () {
+    final antes = conta.saldoSimulado;
+    expect(conta.pixSimulado(10, chaveIdempotencia: 'pix-teste-1'), isTrue);
+    expect(conta.pixSimulado(10, chaveIdempotencia: 'pix-teste-1'), isFalse);
+    expect(conta.saldoSimulado, antes - 10);
+  });
+  test('pagamento sem chave de idempotencia nem chama', () async {
+    final client = ApiClient(timeout: const Duration(seconds: 1));
+    await expectLater(
+      client.postPagamentoJson(Uri.https('exemplo.com', '/pix'), {},
+          chaveIdempotencia: ''),
+      throwsA(isA<ApiException>()),
+    );
+  });
 }
