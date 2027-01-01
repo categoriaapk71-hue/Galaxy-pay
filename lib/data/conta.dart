@@ -1,4 +1,5 @@
 // Data: modelo da conta do cliente (protótipo simulado, só na memória).
+import 'pix_chave.dart';
 /// CPF/CNPJ sempre mascarado no comprovante, nunca completo.
 String mascararDoc(String? v) {
   final d = (v ?? '').replaceAll(RegExp(r'\D'), '');
@@ -162,9 +163,18 @@ class Conta {
               'Galaxy Pay (parceiro autorizado em preparação)');
 
   bool pixSimulado(double valor,
-      {String? chaveIdempotencia, String destino = '', bool transferencia = false}) {
+      {String? chaveIdempotencia,
+      String destino = '',
+      bool transferencia = false,
+      String? destinatarioNomeManual,
+      String? destinatarioInstManual}) {
     if (valor <= 0 || valor > saldoSimulado) return false;
     if (!_chaveNova(chaveIdempotencia, valor)) return false;
+    // Autodetectação: chave conhecida no diretório fictício já traz
+    // quem recebe; desconhecida usa o nome/instituição preenchidos
+    // manualmente na tela (nunca nome inventado).
+    final det = detectarChavePix(destino);
+    final detectado = det.destinatario;
     saldoSimulado -= valor;
     movimentos.insert(
         0,
@@ -172,12 +182,18 @@ class Conta {
             transferencia ? 'Transferência' : 'Pix', -valor,
             categoria: 'Pix',
             chave: mascararChave(destino),
-            destinatarioNome: transferencia && destino.isNotEmpty
-                ? destino
-                : 'Destinatário da chave Pix',
-            destinatarioDoc: mascararDoc(destino),
-            destinatarioInst:
-                'Instituição do destinatário (confirmada na chave)'));
+            destinatarioNome: detectado?.nome ??
+                ((destinatarioNomeManual ?? '').trim().isNotEmpty
+                    ? destinatarioNomeManual!.trim()
+                    : transferencia && destino.isNotEmpty
+                        ? destino
+                        : 'Destinatário da chave Pix'),
+            destinatarioDoc:
+                detectado?.docMascarado ?? mascararDoc(destino),
+            destinatarioInst: detectado?.instituicao ??
+                ((destinatarioInstManual ?? '').trim().isNotEmpty
+                    ? destinatarioInstManual!.trim()
+                    : 'Instituição do destinatário (confirmada na chave)')));
     _concluirChave(chaveIdempotencia, valor);
     return true;
   }

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:galaxy_pay/data/api_client.dart';
 import 'package:galaxy_pay/data/cache_local.dart';
 import 'package:galaxy_pay/data/conta.dart';
+import 'package:galaxy_pay/data/pix_chave.dart';
 import 'package:galaxy_pay/data/contrato_api.dart';
 import 'package:galaxy_pay/main.dart';
 import 'package:galaxy_pay/ui/pix_modalidades.dart';
@@ -153,6 +154,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Enviar Pix'), findsOneWidget);
     expect(find.textContaining('simulado'), findsNothing);
+    // Autodetectação: colou a chave de exemplo, já mostra quem recebe.
+    await tester.enterText(
+        find.byType(TextField).first, 'maria.exemplo@teste.com');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('detectada'), findsOneWidget);
+    expect(find.text('Maria Exemplo'), findsOneWidget);
     await tester.tap(find.text('Enviar Pix'));
     await tester.pumpAndSettle();
     expect(find.text('Comprovante'), findsOneWidget);
@@ -699,5 +706,67 @@ void main() {
     expect(mov.textoComprovante, contains('ID da transação: ${mov.id}'));
     expect(mov.textoComprovante, isNot(contains('12345678901')));
     expect(mov.textoComprovante, isNot(contains('98765432100')));
+  });
+
+  test('autodetectacao pix tipos validacao e diretorio ficticio', () {
+    final cpf = detectarChavePix('111.444.777-35');
+    expect(cpf.tipo, 'CPF');
+    expect(cpf.valida, isTrue);
+    expect(cpf.destinatario?.nome, 'Maria Exemplo');
+    expect(cpf.destinatario?.docMascarado, '***.444.777-**');
+
+    final cnpj = detectarChavePix('11.222.333/0001-81');
+    expect(cnpj.tipo, 'CNPJ');
+    expect(cnpj.valida, isTrue);
+    expect(cnpj.destinatario?.nome, 'Loja Exemplo LTDA');
+
+    final email = detectarChavePix('Maria.Exemplo@Teste.com');
+    expect(email.tipo, 'E-mail');
+    expect(email.conhecida, isTrue);
+
+    final tel = detectarChavePix('+55 (21) 99999-0000');
+    expect(tel.tipo, 'Telefone');
+    expect(tel.valida, isTrue);
+    expect(tel.destinatario?.nome, 'João Exemplo');
+
+    final aleatoria =
+        detectarChavePix('123e4567-e89b-12d3-a456-426614174000');
+    expect(aleatoria.tipo, 'Aleatória');
+    expect(aleatoria.destinatario?.nome, 'Ana Exemplo');
+
+    // Inválidas: dígito verificador errado / formato quebrado.
+    expect(detectarChavePix('111.444.777-36').valida, isFalse);
+    expect(detectarChavePix('11.222.333/0001-82').valida, isFalse);
+    expect(detectarChavePix('sem-arroba.com').valida, isFalse);
+    expect(detectarChavePix('123').valida, isFalse);
+    expect(detectarChavePix('').valida, isFalse);
+
+    // Válida mas desconhecida: não inventa destinatário.
+    final desconhecida = detectarChavePix('outra.pessoa@teste.com');
+    expect(desconhecida.valida, isTrue);
+    expect(desconhecida.conhecida, isFalse);
+    expect(desconhecida.destinatario, isNull);
+  });
+
+  test('pix detectado e manual caem no comprovante', () {
+    expect(
+        conta.pixSimulado(5, destino: 'maria.exemplo@teste.com'), isTrue);
+    var mov = conta.movimentos.first;
+    expect(mov.destinatarioNome, 'Maria Exemplo');
+    expect(mov.destinatarioDoc, '***.444.777-**');
+    expect(mov.destinatarioInst, contains('Banco Exemplo'));
+    expect(mov.textoComprovante, contains('Maria Exemplo'));
+    expect(mov.textoComprovante,
+        isNot(contains('maria.exemplo@teste.com')));
+
+    expect(
+        conta.pixSimulado(5,
+            destino: 'outra.pessoa@teste.com',
+            destinatarioNomeManual: 'Pessoa Conferida',
+            destinatarioInstManual: 'Banco Conferido'),
+        isTrue);
+    mov = conta.movimentos.first;
+    expect(mov.destinatarioNome, 'Pessoa Conferida');
+    expect(mov.destinatarioInst, 'Banco Conferido');
   });
 }

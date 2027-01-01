@@ -7,6 +7,7 @@ import 'core/validacao.dart';
 import 'data/api_client.dart';
 import 'data/cache_local.dart';
 import 'data/conta.dart';
+import 'data/pix_chave.dart';
 import 'ui/animacao.dart';
 import 'ui/cartao_detalhe.dart';
 import 'ui/central_protecao.dart';
@@ -3272,13 +3273,21 @@ class _InicioTabState extends State<InicioTab> {
     final valorCtrl = TextEditingController(text: '10,00');
     final destinoCtrl = TextEditingController(
         text: tipo == 'Recarga telefone' ? conta.celular : '');
+    // Preenchimento manual só quando a chave é válida mas não está
+    // no diretório de teste (nunca inventar destinatário).
+    final nomeManualCtrl = TextEditingController();
+    final instManualCtrl = TextEditingController();
+    final ehPix = tipo == 'Pix' || tipo == 'Transferir';
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: superficie,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
-      builder: (ctx) => Padding(
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setSheet) {
+        // Autodetectação: digitou/colou a chave, já mostra quem recebe.
+        final det = ehPix ? detectarChavePix(destinoCtrl.text) : null;
+        return Padding(
         padding: EdgeInsets.fromLTRB(
             24, 24, 24, 24 + MediaQuery.of(ctx).viewInsets.bottom),
         child: SingleChildScrollView(
@@ -3352,6 +3361,7 @@ class _InicioTabState extends State<InicioTab> {
               const SizedBox(height: 16),
               TextField(
                 controller: destinoCtrl,
+                onChanged: ehPix ? (_) => setSheet(() {}) : null,
                 keyboardType: tipo == 'Recarga telefone'
                     ? TextInputType.phone
                     : tipo != 'Pagar boleto'
@@ -3374,6 +3384,75 @@ class _InicioTabState extends State<InicioTab> {
                     labelStyle: const TextStyle(color: suave),
                     hintStyle: const TextStyle(color: suave)),
               ),
+            ],
+            if (ehPix) ...[
+              const SizedBox(height: 10),
+              if (destinoCtrl.text.trim().isEmpty)
+                const Text(exemplosChavePix,
+                    style: TextStyle(color: suave, fontSize: 12, height: 1.4))
+              else if (!det!.valida)
+                Text('⚠️ ${det.erro}',
+                    style: const TextStyle(
+                        color: erroCor, fontSize: 13, height: 1.4))
+              else if (det.conhecida)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                      color: superficie2,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: ciano)),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('✓ ${det.rotulo} detectada — quem recebe:',
+                            style: const TextStyle(
+                                color: ciano, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 6),
+                        Text(det.destinatario!.nome,
+                            style: const TextStyle(
+                                color: texto,
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold)),
+                        Text(
+                            'CPF/CNPJ ${det.destinatario!.docMascarado} · '
+                            '${det.destinatario!.instituicao}',
+                            style:
+                                const TextStyle(color: suave, height: 1.4)),
+                        const Text(
+                            'Confere se é essa pessoa mesmo antes de '
+                            'confirmar. No produto real, essa consulta é '
+                            'no DICT pelo parceiro autorizado.',
+                            style: TextStyle(
+                                color: suave, fontSize: 12, height: 1.4)),
+                      ]),
+                )
+              else ...[
+                Text(
+                    '⚠️ ${det.rotulo} válida, mas não achei essa chave '
+                    'no diretório de teste. Confere cada caractere — '
+                    'chave errada manda pra pessoa errada. No produto '
+                    'real, a consulta é no DICT pelo parceiro '
+                    'autorizado. Pra testar aqui, preenche quem recebe:',
+                    style: const TextStyle(
+                        color: dourado, fontSize: 13, height: 1.45)),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: nomeManualCtrl,
+                  style: const TextStyle(color: texto),
+                  decoration: const InputDecoration(
+                      labelText: 'Nome de quem recebe',
+                      labelStyle: TextStyle(color: suave)),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: instManualCtrl,
+                  style: const TextStyle(color: texto),
+                  decoration: const InputDecoration(
+                      labelText: 'Instituição de quem recebe (opcional)',
+                      labelStyle: TextStyle(color: suave)),
+                ),
+              ],
             ],
             if (tipo != 'Indicar') ...[
               const SizedBox(height: 16),
@@ -3419,14 +3498,38 @@ class _InicioTabState extends State<InicioTab> {
                             Text('Digita o telefone com DDD pra recarregar.')));
                     return;
                   }
+                  if (ehPix) {
+                    final d = detectarChavePix(destinoCtrl.text);
+                    if (destinoCtrl.text.trim().isEmpty || !d.valida) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          content: Text(destinoCtrl.text.trim().isEmpty
+                              ? 'Escreve a chave Pix de quem vai receber.'
+                              : d.erro)));
+                      return;
+                    }
+                    if (!d.conhecida &&
+                        nomeManualCtrl.text.trim().isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                              content: Text(
+                                  'Chave não encontrada no teste: '
+                                  'confere a chave ou preenche o nome '
+                                  'de quem recebe.')));
+                      return;
+                    }
+                  }
                   final ok = switch (tipo) {
                     'Pix' => conta.pixSimulado(v,
                         chaveIdempotencia: chaveIdempotencia,
-                        destino: destinoCtrl.text.trim()),
+                        destino: destinoCtrl.text.trim(),
+                        destinatarioNomeManual: nomeManualCtrl.text,
+                        destinatarioInstManual: instManualCtrl.text),
                     'Transferir' => conta.pixSimulado(v,
                         chaveIdempotencia: chaveIdempotencia,
                         destino: destinoCtrl.text.trim(),
-                        transferencia: true),
+                        transferencia: true,
+                        destinatarioNomeManual: nomeManualCtrl.text,
+                        destinatarioInstManual: instManualCtrl.text),
                     'Depositar' => conta.cobrarQrSimulado(v, deposito: true),
                     'Pagar boleto' => conta.pagarBoletoSimulado(v,
                         chaveIdempotencia: chaveIdempotencia,
@@ -3468,7 +3571,8 @@ class _InicioTabState extends State<InicioTab> {
                 child: const Text('Cancelar')),
           ]),
         ),
-      ),
+        );
+      }),
     );
   }
 }
