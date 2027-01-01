@@ -1834,7 +1834,6 @@ class _InicioTabState extends State<InicioTab> {
           ),
         ),
       );
-}
 
   void _acaoSimulada(BuildContext context, String tipo) {
     final valorCtrl = TextEditingController(text: '10,00');
