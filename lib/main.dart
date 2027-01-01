@@ -2329,117 +2329,121 @@ class _InicioTabState extends State<InicioTab> {
       ListView(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 96),
       children: [
-        Row(children: [
-          const Orbita(tamanho: 44),
-          const SizedBox(width: 12),
-          Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                Text('Olá, $primeiroNome',
-                    style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: texto)),
-                const Text('Teu dinheiro, tua órbita.',
-                    style: TextStyle(color: suave)),
-              ])),
-          IconButton(
-            tooltip: 'Ajuda',
-            icon: const Icon(Icons.help_outline, color: ciano, size: 28),
-            onPressed: () => widget.irPara(3),
-          ),
-          IconButton(
-            tooltip: 'Opções',
-            icon: const Icon(Icons.more_vert, color: ciano, size: 28),
-            onPressed: _opcoes,
-          ),
-        ]),
-        const SizedBox(height: 24),
+        // Topo espacial: perfil, ícones e saudação (estrutura de home
+        // bancária genérica, identidade Galaxy Pay).
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-              color: superficie,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: CoresGalaxy.borda)),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            borderRadius: BorderRadius.circular(28),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF0A2A5E), Color(0xFF071228), fundo],
+            ),
+            border: Border.all(color: CoresGalaxy.borda),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              const Expanded(
-                  child: Text('Saldo da conta',
-                      style: TextStyle(color: suave, fontSize: 15))),
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: ciano,
+                child: Text(
+                    primeiroNome.isEmpty
+                        ? 'G'
+                        : primeiroNome[0].toUpperCase(),
+                    style: const TextStyle(
+                        color: tinta,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20)),
+              ),
+              const Spacer(),
               IconButton(
-                tooltip: mostrarSaldo ? 'Ocultar saldo' : 'Mostrar saldo',
-                icon: Icon(
-                    mostrarSaldo
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
-                    color: ciano),
-                onPressed: () => setState(() => mostrarSaldo = !mostrarSaldo),
+                tooltip: 'Avisos',
+                icon: const Icon(Icons.notifications_outlined,
+                    color: texto, size: 26),
+                onPressed: _notificacoes,
+              ),
+              IconButton(
+                tooltip: 'Ajuda',
+                icon: const Icon(Icons.help_outline, color: texto, size: 26),
+                onPressed: () => widget.irPara(3),
+              ),
+              IconButton(
+                tooltip: 'Opções',
+                icon: const Icon(Icons.more_vert, color: texto, size: 26),
+                onPressed: _opcoes,
               ),
             ]),
-            Semantics(
-              label: mostrarSaldo ? 'Saldo simulado fictício' : 'Saldo oculto',
-              child: Text(
-                  mostrarSaldo ? reais(conta.saldoSimulado) : 'R\$ ••••••',
-                  style: const TextStyle(
-                      fontSize: 36,
-                      height: 1.1,
-                      fontWeight: FontWeight.bold,
-                      color: texto)),
-            ),
-            const SizedBox(height: 8),
-            const Text('Protótipo simulado: valor fictício, nada é cobrado.',
-                style: TextStyle(color: suave, height: 1.4)),
+            const SizedBox(height: 16),
+            Text('Olá, $primeiroNome',
+                style: const TextStyle(
+                    fontSize: 22, fontWeight: FontWeight.bold, color: texto)),
+            const Text('Teu dinheiro, tua órbita. 🚀',
+                style: TextStyle(color: suave)),
           ]),
         ),
+        const SizedBox(height: 24),
+        // Conta e saldo, com mostrar/ocultar.
+        Row(children: [
+          const Expanded(
+              child: Text('Conta',
+                  style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: texto))),
+          TextButton(
+              onPressed: () => widget.irPara(1),
+              child: const Text('Extrato ›')),
+        ]),
+        Row(children: [
+          Semantics(
+            label: mostrarSaldo ? 'Saldo simulado fictício' : 'Saldo oculto',
+            child: Text(
+                mostrarSaldo ? reais(conta.saldoSimulado) : 'R\$ ••••••',
+                style: const TextStyle(
+                    fontSize: 34,
+                    height: 1.1,
+                    fontWeight: FontWeight.bold,
+                    color: texto)),
+          ),
+          IconButton(
+            tooltip: mostrarSaldo ? 'Ocultar saldo' : 'Mostrar saldo',
+            icon: Icon(
+                mostrarSaldo
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                color: ciano),
+            onPressed: () => setState(() => mostrarSaldo = !mostrarSaldo),
+          ),
+        ]),
+        const Text('Protótipo simulado: valor fictício, nada é cobrado.',
+            style: TextStyle(color: suave, height: 1.4)),
+        const SizedBox(height: 20),
+        _atalhosCirculares(),
+        const SizedBox(height: 8),
+        // Botão Meus cartões.
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => widget.irPara(2),
+            icon: const Icon(Icons.credit_card_outlined, color: ciano),
+            label: const Align(
+                alignment: Alignment.centerLeft, child: Text('Meus cartões')),
+            style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(56),
+                alignment: Alignment.centerLeft,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20))),
+          ),
+        ),
+        const SizedBox(height: 24),
+        _cardsHorizontais(),
         const SizedBox(height: 24),
         _secaoCartoes(),
         if (!checklistDispensado) ...[
           const SizedBox(height: 24),
           _checklistPrimeirosPassos(),
         ],
-        const SizedBox(height: 24),
-        const Text('Ações rápidas',
-            style: TextStyle(
-                fontSize: 18, fontWeight: FontWeight.bold, color: texto)),
-        const SizedBox(height: 12),
-        Row(children: [
-          _atalho(Icons.bolt, 'Pix', () => _acaoSimulada(context, 'Pix')),
-          const SizedBox(width: 12),
-          _atalho(Icons.qr_code_2, 'Cobrar QR',
-              () => _acaoSimulada(context, 'Cobrar QR')),
-          const SizedBox(width: 12),
-          _atalho(Icons.group_add_outlined, 'Indicar',
-              () => _acaoSimulada(context, 'Indicar')),
-          const SizedBox(width: 12),
-          _atalho(
-              Icons.receipt_long_outlined, 'Extrato', () => widget.irPara(1)),
-        ]),
-        const SizedBox(height: 12),
-        Row(children: [
-          _atalho(Icons.receipt_outlined, 'Pagar boleto',
-              () => _acaoSimulada(context, 'Pagar boleto')),
-          const SizedBox(width: 12),
-          _atalho(
-              Icons.credit_card_outlined, 'Cartões', () => widget.irPara(2)),
-          const SizedBox(width: 12),
-          _atalho(Icons.shield_outlined, 'Segurança', _opcoes),
-          const SizedBox(width: 12),
-          _atalho(
-              Icons.smart_toy_outlined, 'Robozinho', () => widget.irPara(3)),
-        ]),
-        const SizedBox(height: 12),
-        Row(children: [
-          _atalho(Icons.phone_iphone_outlined, 'Recarga',
-              () => _acaoSimulada(context, 'Recarga')),
-          const SizedBox(width: 12),
-          _atalho(Icons.savings_outlined, 'Cofrinho', _cofrinho),
-          const SizedBox(width: 12),
-          _atalho(Icons.notifications_outlined, 'Avisos', _notificacoes),
-          const SizedBox(width: 12),
-          _atalho(Icons.help_outline, 'Ajuda', () => widget.irPara(3)),
-        ]),
         const SizedBox(height: 24),
         _tudoNumLugar(),
         const SizedBox(height: 24),
@@ -2535,6 +2539,129 @@ class _InicioTabState extends State<InicioTab> {
     ]);
   }
 
+
+  // Atalhos circulares com rolagem horizontal, ligados às funções atuais.
+  Widget _atalhosCirculares() {
+    final atalhos = <(IconData, String, VoidCallback)>[
+      (Icons.bolt, 'Pix', () => _acaoSimulada(context, 'Pix')),
+      (Icons.receipt_outlined, 'Pagar',
+          () => _acaoSimulada(context, 'Pagar boleto')),
+      (Icons.qr_code_2, 'Cobrar QR',
+          () => _acaoSimulada(context, 'Cobrar QR')),
+      (Icons.swap_horiz, 'Transferir',
+          () => _acaoSimulada(context, 'Transferir')),
+      (Icons.arrow_downward, 'Depositar',
+          () => _acaoSimulada(context, 'Depositar')),
+      (Icons.phone_iphone_outlined, 'Recarga',
+          () => _acaoSimulada(context, 'Recarga')),
+      (Icons.savings_outlined, 'Cofrinho', _cofrinho),
+      (Icons.group_add_outlined, 'Indicar',
+          () => _acaoSimulada(context, 'Indicar')),
+      (Icons.shield_outlined, 'Segurança', _opcoes),
+      (Icons.smart_toy_outlined, 'Robozinho', () => widget.irPara(3)),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        for (final (icone, rotulo, onTap) in atalhos)
+          Padding(
+            padding: const EdgeInsets.only(right: 18),
+            child: Semantics(
+              button: true,
+              label: rotulo,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(36),
+                child: SizedBox(
+                  width: 72,
+                  child: Column(children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                          color: superficie2,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: CoresGalaxy.borda)),
+                      child: Icon(icone, color: ciano, size: 28),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(rotulo,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: texto, fontSize: 13)),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+
+  // Cards horizontais Galaxy: indicação, coins e Órbita Segura.
+  Widget _cardsHorizontais() {
+    Widget card(String tag, String titulo, String textoCard, String botao,
+            VoidCallback onTap) =>
+        Container(
+          width: 280,
+          margin: const EdgeInsets.only(right: 14),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+              color: superficie,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: CoresGalaxy.borda)),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tag.toUpperCase(),
+                style: const TextStyle(
+                    color: dourado,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.8)),
+            const SizedBox(height: 8),
+            Text(titulo,
+                style: const TextStyle(
+                    color: texto,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                    height: 1.35)),
+            const SizedBox(height: 6),
+            Text(textoCard,
+                style: const TextStyle(color: suave, height: 1.45)),
+            const SizedBox(height: 14),
+            FilledButton(onPressed: onTap, child: Text(botao)),
+          ]),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('Pra você',
+          style: TextStyle(
+              fontSize: 18, fontWeight: FontWeight.bold, color: texto)),
+      const SizedBox(height: 12),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          card(
+              'Indique e ganhe',
+              'R\$ 10 pra você e R\$ 10 pro teu indicado',
+              'Vale quando ele depositar R\$ 10, com regras publicadas no lançamento.',
+              'Indicar agora',
+              () => _acaoSimulada(context, 'Indicar')),
+          card(
+              'Galaxy Coin',
+              '1 coin a cada R\$ 1 gasto',
+              '100 coins valem R\$ 1 e não expiram.',
+              'Ver coins',
+              () => _acaoSimulada(context, 'Indicar')),
+          card(
+              'Órbita Segura',
+              'Limite menor fora de casa',
+              'Fora do Wi-Fi de confiança, o teto cai sozinho. Tu manda no limite.',
+              'Configurar',
+              _opcoes),
+        ]),
+      ),
+    ]);
+  }
+
   Widget _secaoCartoes() {
     Widget linha(IconData icone, String titulo, String detalhe,
             {String? acao, VoidCallback? onAcao}) =>
@@ -2611,6 +2738,54 @@ class _InicioTabState extends State<InicioTab> {
           }
         }),
       ),
+      const SizedBox(height: 12),
+      // Cartão pré-pago: sem fatura, limite e bloqueio instantâneo.
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+            color: superficie,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: CoresGalaxy.borda)),
+        child: Column(children: [
+          const Row(children: [
+            Expanded(
+                child: Text('Fatura',
+                    style: TextStyle(color: suave, fontSize: 15))),
+            Text('Sem fatura — é pré-pago',
+                style: TextStyle(color: texto, fontWeight: FontWeight.w600)),
+          ]),
+          const SizedBox(height: 10),
+          Row(children: [
+            const Expanded(
+                child: Text('Saldo pra gastar',
+                    style: TextStyle(color: suave, fontSize: 15))),
+            Text(reais(conta.saldoSimulado),
+                style: const TextStyle(
+                    color: texto, fontWeight: FontWeight.w600)),
+          ]),
+          const SizedBox(height: 10),
+          Row(children: [
+            const Expanded(
+                child: Text('Limite diário',
+                    style: TextStyle(color: suave, fontSize: 15))),
+            Text('até ${reais(conta.limiteDiario)}',
+                style: const TextStyle(
+                    color: texto, fontWeight: FontWeight.w600)),
+          ]),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Bloquear na hora',
+                style: TextStyle(color: texto)),
+            subtitle: Text(
+                conta.cartaoBloqueado
+                    ? 'Bloqueado na hora.'
+                    : 'Desbloqueado.',
+                style: const TextStyle(color: suave)),
+            value: conta.cartaoBloqueado,
+            onChanged: (v) => setState(() => conta.cartaoBloqueado = v),
+          ),
+        ]),
+      ),
     ]);
   }
 
@@ -2684,37 +2859,6 @@ class _InicioTabState extends State<InicioTab> {
       ]),
     );
   }
-
-  Widget _atalho(IconData icone, String rotulo, VoidCallback onTap) => Expanded(
-        child: Semantics(
-          button: true,
-          label: rotulo,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(20),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 88),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                  color: superficie,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: CoresGalaxy.borda)),
-              child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icone, color: dourado, size: 28),
-                    const SizedBox(height: 8),
-                    Text(rotulo,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            color: texto,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600)),
-                  ]),
-            ),
-          ),
-        ),
-      );
 
   /// Hub "Tudo num lugar só": conta, cartão, Pix, pagamentos, compras,
   /// segurança, metas e suporte nas telas reais do app; seguros,
@@ -3077,6 +3221,8 @@ class _InicioTabState extends State<InicioTab> {
                   'Cobrar QR' => Icons.qr_code_2,
                   'Pagar boleto' => Icons.receipt_outlined,
                   'Recarga' => Icons.phone_iphone_outlined,
+                  'Transferir' => Icons.swap_horiz,
+                  'Depositar' => Icons.arrow_downward,
                   _ => Icons.group_add_outlined,
                 },
                 color: dourado,
@@ -3096,6 +3242,10 @@ class _InicioTabState extends State<InicioTab> {
                     'Digita ou cola a linha digitável fictícia e o valor. Pagamento simulado, sem dinheiro real.',
                   'Recarga' =>
                     'Recarga de celular simulada pro teu número. Sem dinheiro real.',
+                  'Transferir' =>
+                    'Transferência simulada pra uma chave fictícia. Nenhum dinheiro real sai da conta.',
+                  'Depositar' =>
+                    'Depósito simulado: o valor fictício cai no saldo e no extrato.',
                   _ =>
                     'Envio Pix simulado pra uma chave fictícia. Nenhum dinheiro real sai da conta.',
                 },
@@ -3128,19 +3278,19 @@ class _InicioTabState extends State<InicioTab> {
               const Text('QR fictício do protótipo',
                   style: TextStyle(color: suave, fontSize: 13)),
             ],
-            if (tipo == 'Pix' || tipo == 'Pagar boleto') ...[
+            if (tipo == 'Pix' || tipo == 'Transferir' || tipo == 'Pagar boleto') ...[
               const SizedBox(height: 16),
               TextField(
                 controller: destinoCtrl,
-                keyboardType: tipo == 'Pix'
+                keyboardType: tipo != 'Pagar boleto'
                     ? TextInputType.emailAddress
                     : TextInputType.number,
                 style: const TextStyle(color: texto),
                 decoration: InputDecoration(
-                    labelText: tipo == 'Pix'
+                    labelText: tipo != 'Pagar boleto'
                         ? 'Chave Pix fictícia'
                         : 'Linha digitável fictícia',
-                    hintText: tipo == 'Pix'
+                    hintText: tipo != 'Pagar boleto'
                         ? 'ex.: amigo@teste.com'
                         : '00000.00000 00000.000000',
                     labelStyle: const TextStyle(color: suave),
@@ -3185,6 +3335,8 @@ class _InicioTabState extends State<InicioTab> {
                   }
                   final ok = switch (tipo) {
                     'Pix' => conta.pixSimulado(v, chaveIdempotencia: chaveIdempotencia),
+                    'Transferir' => conta.pixSimulado(v, chaveIdempotencia: chaveIdempotencia),
+                    'Depositar' => conta.cobrarQrSimulado(v),
                     'Pagar boleto' => conta.pagarBoletoSimulado(v, chaveIdempotencia: chaveIdempotencia),
                     'Recarga' => conta.recargaSimulada(v, chaveIdempotencia: chaveIdempotencia),
                     'Cobrar QR' => conta.cobrarQrSimulado(v),
@@ -3203,6 +3355,8 @@ class _InicioTabState extends State<InicioTab> {
                     'Pix' => 'Pix simulado enviado! Tá no extrato.',
                     'Pagar boleto' => 'Boleto simulado pago! Tá no extrato.',
                     'Cobrar QR' => 'Recebimento QR simulado caiu no saldo!',
+                    'Transferir' => 'Transferência simulada enviada! Tá no extrato.',
+                    'Depositar' => 'Depósito simulado caiu no saldo!',
                     _ => 'Simulação concluída, sem cobrança real.',
                   })));
                 },
@@ -3211,6 +3365,8 @@ class _InicioTabState extends State<InicioTab> {
                   'Cobrar QR' => 'Confirmar recebimento simulado',
                   'Pagar boleto' => 'Pagar boleto simulado',
                   'Recarga' => 'Recarregar (simulado)',
+                  'Transferir' => 'Transferir (simulado)',
+                  'Depositar' => 'Depositar (simulado)',
                   _ => 'Enviar Pix simulado',
                 }),
               ),
