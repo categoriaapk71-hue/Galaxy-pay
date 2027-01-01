@@ -2249,6 +2249,11 @@ class _InicioTabState extends State<InicioTab> {
             icon: const Icon(Icons.help_outline, color: ciano, size: 28),
             onPressed: () => widget.irPara(3),
           ),
+          IconButton(
+            tooltip: 'Opções',
+            icon: const Icon(Icons.more_vert, color: ciano, size: 28),
+            onPressed: _opcoes,
+          ),
         ]),
         const SizedBox(height: 24),
         Container(
@@ -2310,6 +2315,19 @@ class _InicioTabState extends State<InicioTab> {
           const SizedBox(width: 12),
           _atalho(
               Icons.receipt_long_outlined, 'Extrato', () => widget.irPara(1)),
+        ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          _atalho(Icons.receipt_outlined, 'Pagar boleto',
+              () => _acaoSimulada(context, 'Pagar boleto')),
+          const SizedBox(width: 12),
+          _atalho(
+              Icons.credit_card_outlined, 'Cartões', () => widget.irPara(2)),
+          const SizedBox(width: 12),
+          _atalho(Icons.shield_outlined, 'Segurança', _opcoes),
+          const SizedBox(width: 12),
+          _atalho(
+              Icons.smart_toy_outlined, 'Robozinho', () => widget.irPara(3)),
         ]),
         const SizedBox(height: 24),
         const ConfigDesbloqueio(),
@@ -2576,8 +2594,67 @@ class _InicioTabState extends State<InicioTab> {
         ),
       );
 
+  void _opcoes() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: superficie,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Opções',
+              style: TextStyle(
+                  color: texto, fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 16),
+          for (final (icone, titulo, aba) in [
+            (Icons.credit_card_outlined, 'Meus cartões', 2),
+            (Icons.receipt_long_outlined, 'Extrato', 1),
+            (Icons.help_outline, 'Ajuda e robozinho', 3),
+          ])
+            ListTile(
+              leading: Icon(icone, color: ciano),
+              title: Text(titulo, style: const TextStyle(color: texto)),
+              trailing: const Icon(Icons.chevron_right, color: suave),
+              minTileHeight: 56,
+              onTap: () {
+                Navigator.pop(ctx);
+                widget.irPara(aba);
+              },
+            ),
+          ListTile(
+            leading: const Icon(Icons.shield_outlined, color: ciano),
+            title: const Text('Segurança e desbloqueio',
+                style: TextStyle(color: texto)),
+            subtitle: const Text('Biometria ou senha do telefone (simulado)',
+                style: TextStyle(color: suave)),
+            minTileHeight: 56,
+            onTap: () {
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                  content: Text(
+                      'Desce na tela inicial até “Desbloqueio do aparelho”.')));
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.logout, color: erroCor),
+            title: const Text('Sair da conta', style: TextStyle(color: texto)),
+            minTileHeight: 56,
+            onTap: () {
+              Navigator.pop(ctx);
+              estadoApp.sairTeste();
+              Navigator.of(context)
+                  .pushNamedAndRemoveUntil(Rotas.login, (_) => false);
+            },
+          ),
+        ]),
+      ),
+    );
+  }
+
   void _acaoSimulada(BuildContext context, String tipo) {
     final valorCtrl = TextEditingController(text: '10,00');
+    final destinoCtrl = TextEditingController();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -2587,69 +2664,138 @@ class _InicioTabState extends State<InicioTab> {
       builder: (ctx) => Padding(
         padding: EdgeInsets.fromLTRB(
             24, 24, 24, 24 + MediaQuery.of(ctx).viewInsets.bottom),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(
-              tipo == 'Pix'
-                  ? Icons.bolt
-                  : tipo == 'Cobrar QR'
-                      ? Icons.qr_code_2
-                      : Icons.group_add_outlined,
-              color: dourado,
-              size: 56),
-          const SizedBox(height: 12),
-          Text('$tipo (simulado)',
-              style: const TextStyle(
-                  color: texto, fontSize: 24, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          Text(
-              tipo == 'Indicar'
-                  ? 'Teu código de teste: GALAXY-${conta.usuario.isEmpty ? 'TESTE' : conta.usuario.toUpperCase()}. No lançamento, indicação vale R\$ 10 + R\$ 10 após depósito de R\$ 10, com regras publicadas.'
-                  : tipo == 'Cobrar QR'
-                      ? 'QR de demonstração: o cliente digitaria o valor e a gorjeta. Nada é cobrado de verdade neste protótipo.'
-                      : 'Envio de demonstração. Nenhum dinheiro real sai da conta.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: suave, height: 1.45)),
-          if (tipo != 'Indicar') ...[
-            const SizedBox(height: 16),
-            TextField(
-              controller: valorCtrl,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              style: const TextStyle(color: texto),
-              decoration: const InputDecoration(
-                  labelText: 'Valor fictício (R\$)',
-                  labelStyle: TextStyle(color: suave)),
-            ),
-          ],
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: () {
-                if (tipo == 'Pix') {
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(
+                switch (tipo) {
+                  'Pix' => Icons.bolt,
+                  'Cobrar QR' => Icons.qr_code_2,
+                  'Pagar boleto' => Icons.receipt_outlined,
+                  _ => Icons.group_add_outlined,
+                },
+                color: dourado,
+                size: 56),
+            const SizedBox(height: 12),
+            Text('$tipo (simulado)',
+                style: const TextStyle(
+                    color: texto, fontSize: 24, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text(
+                switch (tipo) {
+                  'Indicar' =>
+                    'Teu código: GALAXY-${conta.usuario.isEmpty ? 'TESTE' : conta.usuario.toUpperCase()}. No lançamento, indicação vale R\$ 10 + R\$ 10 após depósito de R\$ 10, com regras publicadas.',
+                  'Cobrar QR' =>
+                    'Mostra o QR pro cliente: ele digita o valor e a gorjeta. Confirmando aqui, o recebimento simulado cai no saldo e no extrato.',
+                  'Pagar boleto' =>
+                    'Digita ou cola a linha digitável fictícia e o valor. Pagamento simulado, sem dinheiro real.',
+                  _ =>
+                    'Envio Pix simulado pra uma chave fictícia. Nenhum dinheiro real sai da conta.',
+                },
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: suave, height: 1.45)),
+            if (tipo == 'Cobrar QR') ...[
+              const SizedBox(height: 16),
+              Container(
+                width: 168,
+                height: 168,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16)),
+                child: GridView.count(
+                  crossAxisCount: 7,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: [
+                    for (var i = 0; i < 49; i++)
+                      Container(
+                        margin: const EdgeInsets.all(1.5),
+                        color: (i * 7 + i ~/ 7) % 3 == 0
+                            ? Colors.black
+                            : Colors.white,
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text('QR fictício do protótipo',
+                  style: TextStyle(color: suave, fontSize: 13)),
+            ],
+            if (tipo == 'Pix' || tipo == 'Pagar boleto') ...[
+              const SizedBox(height: 16),
+              TextField(
+                controller: destinoCtrl,
+                keyboardType: tipo == 'Pix'
+                    ? TextInputType.emailAddress
+                    : TextInputType.number,
+                style: const TextStyle(color: texto),
+                decoration: InputDecoration(
+                    labelText: tipo == 'Pix'
+                        ? 'Chave Pix fictícia'
+                        : 'Linha digitável fictícia',
+                    hintText: tipo == 'Pix'
+                        ? 'ex.: amigo@teste.com'
+                        : '00000.00000 00000.000000',
+                    labelStyle: const TextStyle(color: suave),
+                    hintStyle: const TextStyle(color: suave)),
+              ),
+            ],
+            if (tipo != 'Indicar') ...[
+              const SizedBox(height: 16),
+              TextField(
+                controller: valorCtrl,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                style: const TextStyle(color: texto),
+                decoration: const InputDecoration(
+                    labelText: 'Valor (R\$)',
+                    labelStyle: TextStyle(color: suave)),
+              ),
+            ],
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () {
                   final v = double.tryParse(valorCtrl.text
                           .replaceAll('.', '')
                           .replaceAll(',', '.')) ??
                       0;
-                  if (!conta.pixSimulado(v)) {
+                  final ok = switch (tipo) {
+                    'Pix' => conta.pixSimulado(v),
+                    'Pagar boleto' => conta.pagarBoletoSimulado(v),
+                    'Cobrar QR' => conta.cobrarQrSimulado(v),
+                    _ => true,
+                  };
+                  if (!ok) {
                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                         content: Text(
                             'Valor inválido ou maior que o saldo simulado.')));
                     return;
                   }
                   setState(() {});
-                }
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text(tipo == 'Pix'
-                        ? 'Pix simulado registrado no extrato.'
-                        : 'Simulação concluída, sem cobrança real.')));
-              },
-              child:
-                  Text(tipo == 'Indicar' ? 'Entendi' : 'Confirmar simulação'),
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(switch (tipo) {
+                    'Pix' => 'Pix simulado enviado! Tá no extrato.',
+                    'Pagar boleto' => 'Boleto simulado pago! Tá no extrato.',
+                    'Cobrar QR' => 'Recebimento QR simulado caiu no saldo!',
+                    _ => 'Simulação concluída, sem cobrança real.',
+                  })));
+                },
+                child: Text(switch (tipo) {
+                  'Indicar' => 'Entendi',
+                  'Cobrar QR' => 'Confirmar recebimento simulado',
+                  'Pagar boleto' => 'Pagar boleto simulado',
+                  _ => 'Enviar Pix simulado',
+                }),
+              ),
             ),
-          ),
-        ]),
+            const SizedBox(height: 8),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancelar')),
+          ]),
+        ),
       ),
     );
   }
@@ -2663,19 +2809,28 @@ class ExtratoTab extends StatefulWidget {
 
 class _ExtratoTabState extends State<ExtratoTab> {
   String filtro = 'Todos';
-  static const filtros = ['Todos', 'Entradas', 'Saídas', 'Cartão', 'Pix'];
+  static const filtros = [
+    'Todos',
+    'Entradas',
+    'Saídas',
+    'Cartão',
+    'Pix',
+    'Boleto'
+  ];
 
   bool _passa(Movimento m) => switch (filtro) {
         'Entradas' => m.valor >= 0,
         'Saídas' => m.valor < 0,
         'Cartão' => m.categoria == 'Cartão',
         'Pix' => m.categoria == 'Pix',
+        'Boleto' => m.categoria == 'Boleto',
         _ => true,
       };
 
   IconData _icone(Movimento m) => switch (m.categoria) {
         'Pix' => Icons.bolt,
         'Cartão' => Icons.credit_card_outlined,
+        'Boleto' => Icons.receipt_outlined,
         _ => m.valor >= 0 ? Icons.arrow_downward : Icons.arrow_upward,
       };
 
@@ -3182,6 +3337,30 @@ class AjudaTab extends StatelessWidget {
     (
       'Como aumento meu limite?',
       'Na aba Cartão, em “Aumentar limite”. No protótipo aprova na hora; na conta real depende do teu histórico de uso.'
+    ),
+    (
+      'Como pago um boleto?',
+      'Na tela inicial, toca em “Pagar boleto”, digita a linha digitável fictícia e o valor e confirma. No protótipo é simulado e aparece no extrato.'
+    ),
+    (
+      'Como cobro no QR com gorjeta?',
+      'Na tela inicial, toca em “Cobrar QR” e mostra o QR pro cliente: ele digita o valor e a gorjeta. No protótipo, confirmar simula o recebimento no saldo.'
+    ),
+    (
+      'Como envio um Pix?',
+      'Na tela inicial, toca em “Pix”, informa uma chave fictícia e o valor e confirma. Simulado, sem dinheiro real.'
+    ),
+    (
+      'Como confirmo e-mail e telefone?',
+      'Na abertura da conta, a gente manda código pro e-mail e pro telefone, por SMS ou WhatsApp, do jeito que tu escolher. No protótipo o código aparece na tela.'
+    ),
+    (
+      'Qual é a regra da senha?',
+      'Primeira letra maiúscula, resto das letras minúsculo, com número e símbolo. Exemplo: Galaxy123!'
+    ),
+    (
+      'Caí num golpe, e agora?',
+      'Bloqueia os cartões na aba Cartão, troca tua senha e chama o robozinho pra falar com uma pessoa. Nunca passa senha ou código pra ninguém.'
     ),
     (
       'Login e desbloqueio são seguros?',

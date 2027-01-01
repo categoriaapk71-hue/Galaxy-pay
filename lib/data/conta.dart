@@ -56,6 +56,26 @@ class Conta {
     return true;
   }
 
+  bool pagarBoletoSimulado(double valor) {
+    if (valor <= 0 || valor > saldoSimulado) return false;
+    saldoSimulado -= valor;
+    movimentos.insert(
+        0,
+        Movimento('Boleto pago', 'Simulado — nenhum dinheiro real saiu', -valor,
+            categoria: 'Boleto'));
+    return true;
+  }
+
+  bool cobrarQrSimulado(double valor) {
+    if (valor <= 0) return false;
+    saldoSimulado += valor;
+    movimentos.insert(
+        0,
+        Movimento('Recebimento QR com gorjeta', 'Simulado', valor,
+            categoria: 'Pix'));
+    return true;
+  }
+
   bool compraVirtualSimulada(double valor, {String loja = 'Loja de teste'}) {
     if (!virtualCriado || !virtualAtivo || virtualBloqueado) return false;
     if (valor <= 0 || valor > saldoSimulado || valor > limiteDiario) {
