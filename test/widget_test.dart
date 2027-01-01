@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:galaxy_pay/data/api_client.dart';
 import 'package:galaxy_pay/data/cache_local.dart';
+import 'package:galaxy_pay/data/conta.dart';
 import 'package:galaxy_pay/main.dart';
 
 void main() {
@@ -83,5 +84,23 @@ void main() {
     });
     expect(e.resumo, 'Rua A, Centro — Rio/RJ');
     expect(EnderecoCep.fromJson({}).resumo, '');
+  });
+
+  testWidgets('shell tem abas e acoes rapidas simuladas', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: ShellPage()));
+    await tester.pumpAndSettle();
+    for (final t in ['Início','Extrato','Cartão','Ajuda','Pix','Cobrar QR','Indicar']) {
+      expect(find.text(t), findsWidgets, reason: t);
+    }
+  });
+  test('pix simulado debita e registra extrato', () {
+    final antes = conta.saldoSimulado;
+    expect(conta.pixSimulado(10), isTrue);
+    expect(conta.saldoSimulado, antes - 10);
+    expect(conta.movimentos.first.titulo, 'Pix simulado enviado');
+    expect(conta.pixSimulado(999999), isFalse);
   });
 }

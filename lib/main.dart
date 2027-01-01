@@ -1514,13 +1514,10 @@ class _ShellPageState extends State<ShellPage> {
   Widget build(BuildContext context) {
     final paginas = [
       InicioTab(irPara: _trocarAba),
+      const ExtratoTab(),
       CartaoTab(
           key: ValueKey(conta.estiloCartao + conta.cartaoBloqueado.toString())),
       const AjudaTab(),
-      PerfilTab(
-          key: ValueKey(conta.nome +
-              conta.estiloCartao +
-              conta.cartaoBloqueado.toString())),
     ];
     return Scaffold(
       body: SafeArea(
@@ -1547,6 +1544,10 @@ class _ShellPageState extends State<ShellPage> {
               selectedIcon: Icon(Icons.home, color: dourado),
               label: 'Início'),
           NavigationDestination(
+              icon: Icon(Icons.receipt_long_outlined),
+              selectedIcon: Icon(Icons.receipt_long, color: dourado),
+              label: 'Extrato'),
+          NavigationDestination(
               icon: Icon(Icons.credit_card_outlined),
               selectedIcon: Icon(Icons.credit_card, color: dourado),
               label: 'Cartão'),
@@ -1554,10 +1555,6 @@ class _ShellPageState extends State<ShellPage> {
               icon: Icon(Icons.help_outline),
               selectedIcon: Icon(Icons.help, color: dourado),
               label: 'Ajuda'),
-          NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              selectedIcon: Icon(Icons.person, color: dourado),
-              label: 'Perfil'),
         ],
       ),
     );
@@ -1603,7 +1600,7 @@ class _InicioTabState extends State<InicioTab> {
           IconButton(
             tooltip: 'Ajuda',
             icon: const Icon(Icons.help_outline, color: ciano, size: 28),
-            onPressed: () => widget.irPara(2),
+            onPressed: () => widget.irPara(3),
           ),
         ]),
         const SizedBox(height: 24),
@@ -1631,9 +1628,9 @@ class _InicioTabState extends State<InicioTab> {
             ]),
             Semantics(
               label: mostrarSaldo
-                  ? 'Saldo simulado de mil reais fictícios'
+                  ? 'Saldo simulado fictício'
                   : 'Saldo oculto',
-              child: Text(mostrarSaldo ? 'R\$ 1.000,00' : 'R\$ ••••••',
+              child: Text(mostrarSaldo ? reais(conta.saldoSimulado) : 'R\$ ••••••',
                   style: const TextStyle(
                       fontSize: 36,
                       height: 1.1,
@@ -1650,17 +1647,21 @@ class _InicioTabState extends State<InicioTab> {
           _checklistPrimeirosPassos(),
         ],
         const SizedBox(height: 24),
-        const Text('Atalhos',
+        const Text('Ações rápidas',
             style: TextStyle(
                 fontSize: 18, fontWeight: FontWeight.bold, color: texto)),
         const SizedBox(height: 12),
         Row(children: [
-          _atalho(
-              Icons.credit_card_outlined, 'Meu cartão', () => widget.irPara(1)),
+          _atalho(Icons.pix, 'Pix', () => _acaoSimulada(context, 'Pix')),
           const SizedBox(width: 12),
-          _atalho(Icons.help_outline, 'Ajuda', () => widget.irPara(2)),
+          _atalho(Icons.qr_code_2, 'Cobrar QR',
+              () => _acaoSimulada(context, 'Cobrar QR')),
           const SizedBox(width: 12),
-          _atalho(Icons.person_outline, 'Perfil', () => widget.irPara(3)),
+          _atalho(Icons.group_add_outlined, 'Indicar',
+              () => _acaoSimulada(context, 'Indicar')),
+          const SizedBox(width: 12),
+          _atalho(Icons.receipt_long_outlined, 'Extrato',
+              () => widget.irPara(1)),
         ]),
         const SizedBox(height: 24),
         _CartaoVisual(
@@ -1707,7 +1708,7 @@ class _InicioTabState extends State<InicioTab> {
               ]),
         ),
         const SizedBox(height: 24),
-        const Text('Movimentos',
+        const Text('Últimos movimentos',
             style: TextStyle(
                 fontSize: 18, fontWeight: FontWeight.bold, color: texto)),
         const SizedBox(height: 12),
@@ -1785,11 +1786,11 @@ class _InicioTabState extends State<InicioTab> {
         const SizedBox(height: 8),
         item(viuCartao, 'Ver meu cartão simulado', () {
           setState(() => viuCartao = true);
-          widget.irPara(1);
+          widget.irPara(2);
         }),
         item(viuAjuda, 'Conhecer a ajuda', () {
           setState(() => viuAjuda = true);
-          widget.irPara(2);
+          widget.irPara(3);
         }),
         item(entendeuSimulado, 'Entendi: é protótipo, sem dinheiro real',
             () => setState(() => entendeuSimulado = !entendeuSimulado)),
@@ -1834,6 +1835,120 @@ class _InicioTabState extends State<InicioTab> {
         ),
       );
 }
+
+  void _acaoSimulada(BuildContext context, String tipo) {
+    final valorCtrl = TextEditingController(text: '10,00');
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: superficie,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+            24, 24, 24, 24 + MediaQuery.of(ctx).viewInsets.bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(
+              tipo == 'Pix'
+                  ? Icons.pix
+                  : tipo == 'Cobrar QR'
+                      ? Icons.qr_code_2
+                      : Icons.group_add_outlined,
+              color: dourado,
+              size: 56),
+          const SizedBox(height: 12),
+          Text('$tipo (simulado)',
+              style: const TextStyle(
+                  color: texto, fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text(
+              tipo == 'Indicar'
+                  ? 'Teu código de teste: GALAXY-${conta.usuario.isEmpty ? 'TESTE' : conta.usuario.toUpperCase()}. No lançamento, indicação vale R\$ 10 + R\$ 10 após depósito de R\$ 10, com regras publicadas.'
+                  : tipo == 'Cobrar QR'
+                      ? 'QR de demonstração: o cliente digitaria o valor e a gorjeta. Nada é cobrado de verdade neste protótipo.'
+                      : 'Envio de demonstração. Nenhum dinheiro real sai da conta.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: suave, height: 1.45)),
+          if (tipo != 'Indicar') ...[
+            const SizedBox(height: 16),
+            TextField(
+              controller: valorCtrl,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              style: const TextStyle(color: texto),
+              decoration: const InputDecoration(
+                  labelText: 'Valor fictício (R\$)',
+                  labelStyle: TextStyle(color: suave)),
+            ),
+          ],
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () {
+                if (tipo == 'Pix') {
+                  final v = double.tryParse(
+                          valorCtrl.text.replaceAll('.', '').replaceAll(',', '.')) ??
+                      0;
+                  if (!conta.pixSimulado(v)) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                        content: Text('Valor inválido ou maior que o saldo simulado.')));
+                    return;
+                  }
+                  setState(() {});
+                }
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(tipo == 'Pix'
+                        ? 'Pix simulado registrado no extrato.'
+                        : 'Simulação concluída, sem cobrança real.')));
+              },
+              child: Text(tipo == 'Indicar' ? 'Entendi' : 'Confirmar simulação'),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class ExtratoTab extends StatelessWidget {
+  const ExtratoTab({super.key});
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+        children: [
+          const Text('Extrato',
+              style: TextStyle(
+                  fontSize: 30, fontWeight: FontWeight.bold, color: texto)),
+          const SizedBox(height: 8),
+          Text('Saldo simulado: ${reais(conta.saldoSimulado)}',
+              style: const TextStyle(color: suave, fontSize: 16)),
+          const SizedBox(height: 20),
+          for (final mov in conta.movimentos)
+            Card(
+              color: superficie,
+              child: ListTile(
+                leading: Icon(
+                    mov.valor >= 0
+                        ? Icons.arrow_downward
+                        : Icons.arrow_upward,
+                    color: mov.valor >= 0 ? ciano : dourado),
+                title: Text(mov.titulo,
+                    style: const TextStyle(
+                        color: texto, fontWeight: FontWeight.w600)),
+                subtitle: Text(mov.detalhe,
+                    style: const TextStyle(color: suave)),
+                trailing: Text(
+                    '${mov.valor >= 0 ? '+' : '-'} ${reais(mov.valor.abs())}',
+                    style: const TextStyle(color: texto)),
+              ),
+            ),
+          const SizedBox(height: 12),
+          const Text('Protótipo simulado: nenhum movimento é dinheiro real.',
+              style: TextStyle(color: suave)),
+        ],
+      );
 
 class CartaoTab extends StatefulWidget {
   const CartaoTab({super.key});
