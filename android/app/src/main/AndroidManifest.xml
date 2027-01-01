@@ -3,9 +3,6 @@
     <application
         android:label="Galaxy Pay"
         android:name="${applicationName}"
-        android:allowBackup="false"
-        android:usesCleartextTraffic="false"
-        android:networkSecurityConfig="@xml/network_security_config"
         android:icon="@android:drawable/sym_def_app_icon">
         <activity
             android:name=".MainActivity"
