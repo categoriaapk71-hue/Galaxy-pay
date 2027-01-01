@@ -8,6 +8,7 @@ import 'data/api_client.dart';
 import 'data/cache_local.dart';
 import 'data/conta.dart';
 import 'ui/animacao.dart';
+import 'ui/conhecer_galaxy.dart';
 import 'ui/estado_app.dart';
 import 'ui/pix_modalidades.dart';
 import 'ui/privacidade_seguranca.dart';
@@ -2707,6 +2708,8 @@ class _InicioTabState extends State<InicioTab> {
           () => abrirSeuDinheiro(context, aoAbrirCofrinho: _cofrinho)),
       (Icons.security_outlined, 'Segurança digital',
           () => abrirSegurancaDigital(context)),
+      (Icons.rocket_launch_outlined, 'Conhecer o Galaxy',
+          () => abrirConhecerGalaxy(context)),
       (Icons.help_outline, 'Ajuda e suporte', () => widget.irPara(3)),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -4062,6 +4065,7 @@ class _BotAssistenteState extends State<BotAssistente> {
     final respostaDigital = SegurancaDigital.respostaBot(lower);
     final respostaDinheiro = SeuDinheiro.respostaBot(lower);
     final respostaModalidades = PixModalidades.respostaBot(lower);
+    final respostaConhecer = ConhecerGalaxy.respostaBot(lower);
     if (temSegredo) {
       resposta =
           'Para aí ✋ Nunca manda senha, código, CPF ou número de cartão pra ninguém, nem pra mim — isso é golpe. Apaguei da conversa e não guardei nada. Me conta só o problema, sem os números.';
@@ -4079,6 +4083,8 @@ class _BotAssistenteState extends State<BotAssistente> {
       resposta = respostaModalidades;
     } else if (respostaDigital != null) {
       resposta = respostaDigital;
+    } else if (respostaConhecer != null) {
+      resposta = respostaConhecer;
     } else if (respostaDinheiro != null) {
       resposta = respostaDinheiro;
     } else if (lower.contains('roubado') ||
@@ -4257,6 +4263,8 @@ class _BotAssistenteState extends State<BotAssistente> {
               'Como gastar menos?',
               'Pix por aproximação, como funciona?',
               'Pix agendado e automático, como funciona?',
+              'Tem conta pra empresa ou MEI?',
+              'Quais são os canais de atendimento?',
               'Quero falar com uma pessoa'
             ])
               Padding(

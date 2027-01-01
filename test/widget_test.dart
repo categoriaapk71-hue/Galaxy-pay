@@ -6,6 +6,7 @@ import 'package:galaxy_pay/data/conta.dart';
 import 'package:galaxy_pay/data/contrato_api.dart';
 import 'package:galaxy_pay/main.dart';
 import 'package:galaxy_pay/ui/pix_modalidades.dart';
+import 'package:galaxy_pay/ui/conhecer_galaxy.dart';
 import 'package:galaxy_pay/ui/privacidade_seguranca.dart';
 import 'package:galaxy_pay/ui/seguranca_digital.dart';
 import 'package:galaxy_pay/ui/seu_dinheiro.dart';
@@ -482,6 +483,40 @@ void main() {
     await tester.tap(find.text('Agendar Pix (simulado)'));
     await tester.pumpAndSettle();
     expect(find.textContaining('lembrete de saldo'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('conhecer galaxy honesto, sem prova social inventada', () {
+    expect(ConhecerGalaxy.hero, contains('Teu dinheiro, tua órbita'));
+    expect(ConhecerGalaxy.hero, contains('protótipo simulado'));
+    expect(ConhecerGalaxy.provaSocial, contains('não'));
+    expect(ConhecerGalaxy.provaSocial, contains('inventar'));
+    expect(ConhecerGalaxy.cartao, contains('Nebulosa'));
+    expect(ConhecerGalaxy.cartao, contains('Eclipse'));
+    expect(ConhecerGalaxy.cartao, contains('Órbita'));
+    expect(ConhecerGalaxy.canais, contains('Libras'));
+    expect(ConhecerGalaxy.canais, contains('em preparação'));
+    expect(ConhecerGalaxy.respostaBot('tem conta pra mei?'), isNotNull);
+    expect(ConhecerGalaxy.respostaBot('atendimento em libras'),
+        isNotNull);
+    expect(ConhecerGalaxy.respostaBot('canais de atendimento'),
+        isNotNull);
+    final tudo = '${ConhecerGalaxy.hero} ${ConhecerGalaxy.cartao} '
+        '${ConhecerGalaxy.canais} ${ConhecerGalaxy.provaSocial}';
+    expect(tudo.toLowerCase(), isNot(contains('milhões de clientes')));
+  });
+  testWidgets('pagina conhecer galaxy abre', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+        const MaterialApp(home: PaginaConhecerGalaxy()));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Teu dinheiro, tua órbita'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('Novidades Galaxy'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Novidades Galaxy'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 }
