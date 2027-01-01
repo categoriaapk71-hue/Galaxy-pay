@@ -14,6 +14,8 @@ import 'ui/central_protecao.dart';
 import 'ui/conhecer_galaxy.dart';
 import 'ui/estado_app.dart';
 import 'ui/home_sdui.dart';
+import 'ui/screens/home/home_components.dart';
+import 'viewmodel/home_view_model.dart';
 import 'ui/pix_modalidades.dart';
 import 'ui/privacidade_seguranca.dart';
 import 'ui/tema.dart';
@@ -49,6 +51,13 @@ Future<void> main() async {
     conta.estiloCartao = CacheLocal.instancia.estiloCartao;
   }
   conta.desbloqueio = CacheLocal.instancia.desbloqueio;
+  // Movimentações simuladas salvas neste aparelho voltam pra conta;
+  // toda operação nova salva de novo (só dado mascarado, sem senha).
+  CacheLocal.instancia.restaurarContaSimulada(conta);
+  conta.addListener(() {
+    CacheLocal.instancia.capturarContaSimulada(conta);
+    CacheLocal.instancia.salvar();
+  });
   runApp(const GalaxyPayApp());
 }
 
@@ -551,7 +560,7 @@ class _ConfigDesbloqueioState extends State<ConfigDesbloqueio> {
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
           child: Text(
-              'Além do CPF e da senha, confirma que é você no teu telefone. Nenhuma biometria ou senha do aparelho é coletada, só a tua escolha fica salva aqui.',
+              'Além do CPF e da senha, confirma que é você no teu telefone antes da tela inicial. Nesta versão é uma simulação preparada: não trava teu teste e nenhuma biometria ou senha do aparelho é coletada, só a tua escolha fica salva aqui.',
               style: TextStyle(color: suave, height: 1.45)),
         ),
         opcao('biometria', Icons.fingerprint, 'Biometria (digital/rosto)',
@@ -2329,7 +2338,15 @@ class InicioTab extends StatefulWidget {
 }
 
 class _InicioTabState extends State<InicioTab> {
-  bool mostrarSaldo = true;
+  // Estado reativo da home (HomeViewModel): saldo visível/oculto,
+  // conta e movimentações; a tela só observa e redesenha.
+  final _vm = HomeViewModel(conta);
+
+  @override
+  void dispose() {
+    _vm.dispose();
+    super.dispose();
+  }
   // Onboarding: checklist curto, dispensável, sem tour bloqueando.
   bool viuCartao = false;
   bool viuAjuda = false;
@@ -2337,107 +2354,53 @@ class _InicioTabState extends State<InicioTab> {
   bool checklistDispensado = false;
   @override
   Widget build(BuildContext context) {
-    final primeiroNome =
-        conta.nome.isEmpty ? 'viajante' : conta.nome.split(' ').first;
+    return ListenableBuilder(
+      listenable: _vm,
+      builder: (context, _) => _home(context),
+    );
+  }
+
+  Widget _home(BuildContext context) {
+    final account = _vm.account;
     return Stack(children: [
       ListView(
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 96),
         children: [
-          // Topo espacial: perfil, ícones e saudação (estrutura de home
-          // bancária genérica, identidade Galaxy Pay).
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF0A2A5E), Color(0xFF071228), fundo],
-              ),
-              border: Border.all(color: CoresGalaxy.borda),
-            ),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: ciano,
-                  child: Text(
-                      primeiroNome.isEmpty
-                          ? 'G'
-                          : primeiroNome[0].toUpperCase(),
-                      style: const TextStyle(
-                          color: tinta,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 20)),
-                ),
-                const Spacer(),
-                IconButton(
-                  tooltip: 'Avisos',
-                  icon: const Icon(Icons.notifications_outlined,
-                      color: texto, size: 26),
-                  onPressed: _notificacoes,
-                ),
-                IconButton(
-                  tooltip: 'Ajuda',
-                  icon: const Icon(Icons.help_outline, color: texto, size: 26),
-                  onPressed: () => widget.irPara(3),
-                ),
-                IconButton(
-                  tooltip: 'Opções',
-                  icon: const Icon(Icons.more_vert, color: texto, size: 26),
-                  onPressed: _opcoes,
-                ),
-              ]),
-              const SizedBox(height: 16),
-              Text('Olá, $primeiroNome',
-                  style: const TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.bold, color: texto)),
-              const Text('Teu dinheiro, tua órbita. 🚀',
-                  style: TextStyle(color: suave)),
-            ]),
+          // Cabeçalho espacial reutilizável: avatar, olho, ajuda,
+          // convidar e saudação.
+          TopHeaderGalaxy(
+            nome: account.nome,
+            saldoVisivel: _vm.isBalanceVisible,
+            aoAlternarSaldo: _vm.toggleBalanceVisibility,
+            aoAjuda: () => widget.irPara(3),
+            aoConvidar: () => _acaoSimulada(context, 'Indicar'),
           ),
           const SizedBox(height: 24),
-          // Conta e saldo, com mostrar/ocultar.
-          Row(children: [
-            const Expanded(
-                child: Text('Conta',
-                    style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: texto))),
-            TextButton(
-                onPressed: () => widget.irPara(1),
-                child: const Text('Extrato ›')),
-          ]),
-          Row(children: [
-            // Saldo reativo: Conta avisa (ChangeNotifier) e o valor
-            // atualiza sozinho depois de Pix/cofrinho/compra.
-            ListenableBuilder(
-              listenable: conta,
-              builder: (context, _) => Semantics(
-                label: mostrarSaldo ? 'Saldo da conta' : 'Saldo oculto',
-                child: Text(
-                    mostrarSaldo ? reais(conta.saldoSimulado) : 'R\$ ••••••',
-                    style: const TextStyle(
-                        fontSize: 34,
-                        height: 1.1,
-                        fontWeight: FontWeight.bold,
-                        color: texto)),
-              ),
-            ),
-            IconButton(
-              tooltip: mostrarSaldo ? 'Ocultar saldo' : 'Mostrar saldo',
-              icon: Icon(
-                  mostrarSaldo
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  color: ciano),
-              onPressed: () => setState(() => mostrarSaldo = !mostrarSaldo),
-            ),
-          ]),
+          // Conta e saldo (bolinhas quando oculto), reativo.
+          AccountSectionGalaxy(
+            saldo: account.saldo,
+            saldoVisivel: _vm.isBalanceVisible,
+            aoAbrirExtrato: () => widget.irPara(1),
+          ),
           const SizedBox(height: 20),
-          _atalhosCirculares(),
+          // Carrossel horizontal: Área Pix, Pagar, Transferir,
+          // Depositar, Recarga de celular e o resto.
+          ActionCarouselGalaxy(
+            atalhos: _vm.shortcuts,
+            aoTocar: (a) => switch (a.id) {
+              'pix' => _acaoSimulada(context, 'Pix'),
+              'pagar' => _acaoSimulada(context, 'Pagar boleto'),
+              'transferir' => _acaoSimulada(context, 'Transferir'),
+              'depositar' => _acaoSimulada(context, 'Depositar'),
+              'recarga' => _acaoSimulada(context, 'Recarga telefone'),
+              'boleto' => _acaoSimulada(context, 'Pagar boleto'),
+              'cofrinho' => _cofrinho(),
+              'cobrar_qr' => _acaoSimulada(context, 'Cobrar QR'),
+              'indicar' => _acaoSimulada(context, 'Indicar'),
+              'seguranca' => _opcoes(),
+              _ => widget.irPara(3),
+            },
+          ),
           const SizedBox(height: 16),
           // Seções SDUI da home (JSON local simulado; no produto
           // real o servidor manda e a home muda sem APK novo).
@@ -2450,21 +2413,7 @@ class _InicioTabState extends State<InicioTab> {
             'abrir_seguranca': _opcoes,
           }),
           const SizedBox(height: 8),
-          // Botão Meus cartões.
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => widget.irPara(2),
-              icon: const Icon(Icons.credit_card_outlined, color: ciano),
-              label: const Align(
-                  alignment: Alignment.centerLeft, child: Text('Meus cartões')),
-              style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(56),
-                  alignment: Alignment.centerLeft,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20))),
-            ),
-          ),
+          MyCardsBannerGalaxy(aoTocar: () => widget.irPara(2)),
           const SizedBox(height: 24),
           _cardsHorizontais(),
           const SizedBox(height: 24),
@@ -2529,7 +2478,7 @@ class _InicioTabState extends State<InicioTab> {
                 child: const Text('Ver extrato')),
           ]),
           const SizedBox(height: 4),
-          for (final mov in conta.movimentos.take(3))
+          for (final mov in _vm.transactions.take(3).map((t) => t.movimento))
             Container(
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(16),
@@ -2566,88 +2515,6 @@ class _InicioTabState extends State<InicioTab> {
         child: BarraLateralGalaxy(aoIrCartao: () => widget.irPara(2)),
       ),
     ]);
-  }
-
-  // Atalhos em grade (sem rolagem horizontal): Pix, Pagar, Recarga
-  // telefone, Pagar boleto e Cofrinho visíveis de cara, acessíveis
-  // por toque e leitor de tela.
-  Widget _atalhosCirculares() {
-    final atalhos = <(IconData, String, VoidCallback)>[
-      (Icons.bolt, 'Pix', () => _acaoSimulada(context, 'Pix')),
-      (
-        Icons.qr_code_scanner_outlined,
-        'Pagar',
-        () => _acaoSimulada(context, 'Pagar boleto')
-      ),
-      (
-        Icons.phone_iphone_outlined,
-        'Recarga telefone',
-        () => _acaoSimulada(context, 'Recarga telefone')
-      ),
-      (
-        Icons.receipt_outlined,
-        'Pagar boleto',
-        () => _acaoSimulada(context, 'Pagar boleto')
-      ),
-      (Icons.savings_outlined, 'Cofrinho', _cofrinho),
-      (Icons.qr_code_2, 'Cobrar QR', () => _acaoSimulada(context, 'Cobrar QR')),
-      (
-        Icons.swap_horiz,
-        'Transferir',
-        () => _acaoSimulada(context, 'Transferir')
-      ),
-      (
-        Icons.arrow_downward,
-        'Depositar',
-        () => _acaoSimulada(context, 'Depositar')
-      ),
-      (
-        Icons.group_add_outlined,
-        'Indicar',
-        () => _acaoSimulada(context, 'Indicar')
-      ),
-      (Icons.shield_outlined, 'Segurança', _opcoes),
-      (Icons.smart_toy_outlined, 'Robozinho', () => widget.irPara(3)),
-    ];
-    return Wrap(
-      spacing: 10,
-      runSpacing: 14,
-      children: [
-        for (final (icone, rotulo, onTap) in atalhos)
-          Semantics(
-            button: true,
-            label: rotulo,
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(36),
-              child: SizedBox(
-                width: 70,
-                child: Column(children: [
-                  Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                        color: superficie2,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: CoresGalaxy.borda)),
-                    child: Icon(icone, color: ciano, size: 28),
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 34,
-                    child: Text(rotulo,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: texto, fontSize: 12.5, height: 1.25)),
-                  ),
-                ]),
-              ),
-            ),
-          ),
-      ],
-    );
   }
 
   // Cards horizontais Galaxy: indicação, coins e Órbita Segura.
@@ -2791,50 +2658,12 @@ class _InicioTabState extends State<InicioTab> {
         }),
       ),
       const SizedBox(height: 12),
-      // Cartão pré-pago: sem fatura, limite e bloqueio instantâneo.
-      Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-            color: superficie,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: CoresGalaxy.borda)),
-        child: Column(children: [
-          const Row(children: [
-            Expanded(
-                child: Text('Fatura',
-                    style: TextStyle(color: suave, fontSize: 15))),
-            Text('Sem fatura — é pré-pago',
-                style: TextStyle(color: texto, fontWeight: FontWeight.w600)),
-          ]),
-          const SizedBox(height: 10),
-          Row(children: [
-            const Expanded(
-                child: Text('Saldo pra gastar',
-                    style: TextStyle(color: suave, fontSize: 15))),
-            Text(reais(conta.saldoSimulado),
-                style:
-                    const TextStyle(color: texto, fontWeight: FontWeight.w600)),
-          ]),
-          const SizedBox(height: 10),
-          Row(children: [
-            const Expanded(
-                child: Text('Limite diário',
-                    style: TextStyle(color: suave, fontSize: 15))),
-            Text('até ${reais(conta.limiteDiario)}',
-                style:
-                    const TextStyle(color: texto, fontWeight: FontWeight.w600)),
-          ]),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title:
-                const Text('Bloquear na hora', style: TextStyle(color: texto)),
-            subtitle: Text(
-                conta.cartaoBloqueado ? 'Bloqueado na hora.' : 'Desbloqueado.',
-                style: const TextStyle(color: suave)),
-            value: conta.cartaoBloqueado,
-            onChanged: (v) => setState(() => conta.cartaoBloqueado = v),
-          ),
-        ]),
+      // Cartão pré-pago reutilizável: sem fatura, saldo e limite.
+      PrepaidCardSectionGalaxy(
+        saldo: conta.saldoSimulado,
+        limiteDiario: conta.limiteDiario,
+        bloqueado: conta.cartaoBloqueado,
+        aoBloquear: (v) => setState(() => conta.cartaoBloqueado = v),
       ),
     ]);
   }
@@ -3203,6 +3032,15 @@ class _InicioTabState extends State<InicioTab> {
                 widget.irPara(aba);
               },
             ),
+          ListTile(
+            leading: const Icon(Icons.notifications_outlined, color: ciano),
+            title: const Text('Avisos', style: TextStyle(color: texto)),
+            minTileHeight: 56,
+            onTap: () {
+              Navigator.pop(ctx);
+              _notificacoes();
+            },
+          ),
           ListTile(
             leading: const Icon(Icons.shield_outlined, color: ciano),
             title: const Text('Segurança e desbloqueio',

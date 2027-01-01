@@ -20,6 +20,11 @@
 // - Root/emulador/instrumentação: a avaliação abaixo é a regra
 //   pronta pra quando houver detecção real (plugin/servidor).
 //   Nesta versão ela só avisa, nunca bloqueia o teste do Kleyson.
+// - FLAG_SECURE (MainActivity): ligado — impede print/gravação
+//   da tela e esconde o conteúdo nos aplicativos recentes.
+// - Biometria: PREPARADA e simulada, opcional antes da home
+//   (ConfigDesbloqueio). Não coleta digital/rosto nem trava o
+//   teste; a chamada real ao aparelho entra com o lançamento.
 // - Segredo NUNCA no app: chave de parceiro, token e senha de
 //   banco ficam só no servidor/cofre. O app só guarda dado de
 //   teste no aparelho.

@@ -4,6 +4,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../model/modelos_home.dart';
+import 'conta.dart';
+
 class CacheCep {
   CacheCep({this.maximo = 20});
   final int maximo;
@@ -58,6 +61,31 @@ class CacheLocal {
   // fictícios no formato 'valor|quando|recorrencia|destino'.
   List<String> pixAgendados = [];
   List<String> pixAutomaticos = [];
+
+  // Persistência local das movimentações SIMULADAS (equivalente
+  // leve do Room neste protótipo): só neste aparelho, teto de 100,
+  // campos já mascarados. Nunca senha, CPF completo ou token.
+  List<Transaction> transacoesSimuladas = [];
+  double? saldoSimuladoSalvo;
+  double? cofrinhoSalvo;
+
+  /// Fotografa a conta simulada pra salvar junto do cache.
+  void capturarContaSimulada(Conta c) {
+    transacoesSimuladas =
+        c.movimentos.take(100).map(Transaction.new).toList();
+    saldoSimuladoSalvo = c.saldoSimulado;
+    cofrinhoSalvo = c.cofrinho;
+  }
+
+  /// Devolve as movimentações salvas pra conta, se houver.
+  void restaurarContaSimulada(Conta c) {
+    c.restaurarSimulado(
+      movimentosSalvos:
+          transacoesSimuladas.map((t) => t.movimento).toList(),
+      saldoSalvo: saldoSimuladoSalvo,
+      cofrinhoSalvo: cofrinhoSalvo,
+    );
+  }
 
   /// True quando a regra de limite menor deve valer na simulação.
   bool get foraDoWifiConfiavel => orbitaSeguraAtiva && !agoraNoWifiConfiavel;
@@ -125,6 +153,21 @@ class CacheLocal {
             .whereType<String>()
             .toList();
       }
+      final transacoes = dados['transacoesSimuladas'];
+      if (transacoes is List) {
+        transacoesSimuladas = transacoes
+            .whereType<Map<String, dynamic>>()
+            .map(Transaction.deJson)
+            .take(100)
+            .toList();
+      }
+      if (dados['saldoSimuladoSalvo'] is num) {
+        saldoSimuladoSalvo =
+            (dados['saldoSimuladoSalvo'] as num).toDouble();
+      }
+      if (dados['cofrinhoSalvo'] is num) {
+        cofrinhoSalvo = (dados['cofrinhoSalvo'] as num).toDouble();
+      }
       final notif = dados['notificacoes'];
       if (notif is Map<String, dynamic>) {
         notif.forEach((k, v) {
@@ -152,6 +195,10 @@ class CacheLocal {
         'limitePixAproximacao': limitePixAproximacao,
         'pixAgendados': pixAgendados,
         'pixAutomaticos': pixAutomaticos,
+        'transacoesSimuladas':
+            transacoesSimuladas.map((t) => t.paraJson()).toList(),
+        'saldoSimuladoSalvo': saldoSimuladoSalvo,
+        'cofrinhoSalvo': cofrinhoSalvo,
         'notificacoes': _notificacoes,
       }));
     } catch (_) {

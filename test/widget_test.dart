@@ -124,9 +124,11 @@ void main() {
       'Extrato',
       'Cartão',
       'Ajuda',
-      'Pix',
+      'Área Pix',
       'Pagar',
-      'Recarga telefone',
+      'Transferir',
+      'Depositar',
+      'Recarga de celular',
       'Pagar boleto',
       'Cofrinho',
       'Cobrar QR',
@@ -150,7 +152,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: ShellPage()));
     await tester.pumpAndSettle();
     // Pix
-    await tester.tap(find.text('Pix').first);
+    await tester.tap(find.text('Área Pix').first);
     await tester.pumpAndSettle();
     expect(find.text('Enviar Pix'), findsOneWidget);
     expect(find.textContaining('simulado'), findsNothing);
@@ -169,14 +171,20 @@ void main() {
         scrollable: find.byType(Scrollable).last);
     await tester.tap(find.text('Voltar pra conta'));
     await tester.pumpAndSettle();
-    // Pagar boleto
+    // Pagar boleto (carrossel horizontal: rola até aparecer)
+    await tester.scrollUntilVisible(find.text('Pagar boleto').first, 200,
+        scrollable: find.byType(Scrollable).at(1));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Pagar boleto').first);
     await tester.pumpAndSettle();
     expect(find.text('Linha digitável'), findsOneWidget);
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
-    // Recarga telefone com campo de telefone
-    await tester.tap(find.text('Recarga telefone').first);
+    // Recarga de celular com campo de telefone
+    await tester.scrollUntilVisible(find.text('Recarga de celular').first, -200,
+        scrollable: find.byType(Scrollable).at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Recarga de celular').first);
     await tester.pumpAndSettle();
     expect(find.text('Telefone com DDD'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, '21999999999');
@@ -188,6 +196,9 @@ void main() {
     await tester.tap(find.text('Voltar pra conta'));
     await tester.pumpAndSettle();
     // Cofrinho
+    await tester.scrollUntilVisible(find.text('Cofrinho').first, 200,
+        scrollable: find.byType(Scrollable).at(1));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Cofrinho').first);
     await tester.pumpAndSettle();
     expect(find.text('Cofrinho Galaxy'), findsOneWidget);

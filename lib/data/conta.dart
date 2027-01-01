@@ -66,6 +66,50 @@ class Movimento {
   final String destinatarioInst;
   final String dataHora;
 
+  /// JSON local da movimentação simulada: só campos já mascarados
+  /// (CPF/CNPJ e chave nunca completos), pra persistir no aparelho.
+  Map<String, dynamic> paraJson() => {
+        'titulo': titulo,
+        'detalhe': detalhe,
+        'valor': valor,
+        'categoria': categoria,
+        'quando': quando,
+        'id': id,
+        'status': status,
+        'chave': chave,
+        'pagadorNome': pagadorNome,
+        'pagadorDoc': pagadorDoc,
+        'pagadorInst': pagadorInst,
+        'destinatarioNome': destinatarioNome,
+        'destinatarioDoc': destinatarioDoc,
+        'destinatarioInst': destinatarioInst,
+        'dataHora': dataHora,
+      };
+
+  factory Movimento.deJson(Map<String, dynamic> j) {
+    String texto(String k, [String padrao = '']) =>
+        j[k] is String ? j[k] as String : padrao;
+    return Movimento(
+      texto('titulo', 'Movimento'),
+      texto('detalhe'),
+      j['valor'] is num ? (j['valor'] as num).toDouble() : 0,
+      categoria: texto('categoria', 'Conta'),
+      quando: texto('quando', 'Hoje'),
+      id: texto('id').isEmpty ? null : texto('id'),
+      status: texto('status', 'Concluído'),
+      chave: texto('chave', '—'),
+      pagadorNome: texto('pagadorNome'),
+      pagadorDoc: texto('pagadorDoc', '***.***.***-**'),
+      pagadorInst: texto('pagadorInst',
+          'Galaxy Pay (parceiro autorizado em preparação)'),
+      destinatarioNome: texto('destinatarioNome'),
+      destinatarioDoc: texto('destinatarioDoc', '***.***.***-**'),
+      destinatarioInst: texto('destinatarioInst',
+          'Galaxy Pay (parceiro autorizado em preparação)'),
+      dataHora: texto('dataHora').isEmpty ? null : texto('dataHora'),
+    );
+  }
+
   String get textoComprovante => [
         'COMPROVANTE GALAXY PAY',
         titulo,
@@ -308,6 +352,25 @@ class Conta extends ChangeNotifier {
             destinatarioInst: 'Instituição do estabelecimento'));
     notifyListeners();
     return true;
+  }
+
+  /// Restaura movimentações simuladas salvas neste aparelho
+  /// (persistência local). Saldo/cofrinho acompanham pra home não
+  /// voltar ao valor inicial depois de fechar e abrir o app.
+  void restaurarSimulado({
+    required List<Movimento> movimentosSalvos,
+    double? saldoSalvo,
+    double? cofrinhoSalvo,
+  }) {
+    if (movimentosSalvos.isEmpty) return;
+    movimentos
+      ..clear()
+      ..addAll(movimentosSalvos.take(100));
+    if (saldoSalvo != null && saldoSalvo >= 0) saldoSimulado = saldoSalvo;
+    if (cofrinhoSalvo != null && cofrinhoSalvo >= 0) {
+      cofrinho = cofrinhoSalvo;
+    }
+    notifyListeners();
   }
 
   void criarVirtual() {
