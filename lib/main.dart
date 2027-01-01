@@ -76,45 +76,26 @@ class GalaxyPayApp extends StatelessWidget {
   }
 }
 
-// Assinatura orbital leve: anel dourado + planeta ciano, sem animação.
+// Logo do espaço galaxy-pay-app: G branco em quadrado gradiente azul-ciano-dourado + anel orbital.
 class Orbita extends StatelessWidget {
   const Orbita({super.key, this.tamanho = 72});
   final double tamanho;
   @override
   Widget build(BuildContext context) => Semantics(
-        label: 'Logo Galaxy Pay, anel orbital dourado',
-        child: SizedBox(
-            width: tamanho,
-            height: tamanho,
-            child: CustomPaint(painter: _OrbitaPainter())),
+        label: 'Logo Galaxy Pay',
+        child: SizedBox(width: tamanho, height: tamanho, child: Stack(alignment: Alignment.center, children: [
+          Container(width: tamanho*0.82, height: tamanho*0.82,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(tamanho*0.28),
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                colors: [Color(0xFF2F5CFF), Color(0xFF0E9BC4), Color(0xFFFFC24B)]),
+              boxShadow: [BoxShadow(color: ciano.withOpacity(0.45), blurRadius: 22, offset: const Offset(0,8))]),
+            alignment: Alignment.center,
+            child: Text('G', style: TextStyle(color: Colors.white, fontFamily: 'Outfit', fontWeight: FontWeight.w900, fontSize: tamanho*0.42))),
+          Transform.rotate(angle: -0.31, child: Container(width: tamanho*1.05, height: tamanho*0.42,
+            decoration: BoxDecoration(borderRadius: BorderRadius.all(Radius.elliptical(tamanho*0.55, tamanho*0.22)),
+              border: Border.all(color: const Color(0xFF67E8F9).withOpacity(0.55), width: 1.5)))),
+        ])),
       );
-}
-
-class _OrbitaPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final centro = Offset(size.width / 2, size.height / 2);
-    canvas.drawCircle(centro, size.width * 0.16, Paint()..color = dourado);
-    canvas.save();
-    canvas.translate(centro.dx, centro.dy);
-    canvas.rotate(-0.42);
-    canvas.drawOval(
-      Rect.fromCenter(
-          center: Offset.zero,
-          width: size.width * 0.96,
-          height: size.height * 0.38),
-      Paint()
-        ..color = ciano
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5,
-    );
-    canvas.drawCircle(Offset(size.width * 0.46, 0), size.width * 0.07,
-        Paint()..color = ciano);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 Widget aviso() => Container(
@@ -652,7 +633,7 @@ class _CadastroPageState extends State<CadastroPage> {
                                 TextSpan(
                                     text: ' Pay',
                                     style: TextStyle(
-                                        color: Color(0xFF0E7FD8),
+                                        color: Color(0xFF0E9BC4),
                                         fontWeight: FontWeight.w800,
                                         fontSize: 19)),
                               ]),
@@ -1222,7 +1203,7 @@ class _CadastroPageState extends State<CadastroPage> {
             child: Container(
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                    colors: [Color(0xFF2F5CFF), Color(0xFF0E7FD8)]),
+                    colors: [Color(0xFF2F5CFF), Color(0xFF0E9BC4)]),
                 borderRadius: BorderRadius.circular(999),
               ),
               child: ConstrainedBox(
@@ -1271,7 +1252,7 @@ class _CadastroPageState extends State<CadastroPage> {
                 decoration: BoxDecoration(
                   gradient: i <= etapa
                       ? const LinearGradient(
-                          colors: [Color(0xFF2F5CFF), Color(0xFF0E7FD8)])
+                          colors: [Color(0xFF2F5CFF), Color(0xFF0E9BC4)])
                       : null,
                   color: i <= etapa ? null : const Color(0xFFC9D2F2),
                   borderRadius: BorderRadius.circular(999),
@@ -1288,7 +1269,7 @@ class _CadastroPageState extends State<CadastroPage> {
         child: Container(
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-                colors: [Color(0xFF2F5CFF), Color(0xFF0E7FD8)]),
+                colors: [Color(0xFF2F5CFF), Color(0xFF0E9BC4)]),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Material(
@@ -1425,7 +1406,7 @@ class _CartaoVisual extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight),
         border: Border.all(
-            color: selecionado ? dourado : const Color(0xFF24365E),
+            color: selecionado ? dourado : CoresGalaxy.borda,
             width: selecionado ? 2.5 : 1),
       ),
       child: Column(
@@ -1609,7 +1590,7 @@ class _InicioTabState extends State<InicioTab> {
           decoration: BoxDecoration(
               color: superficie,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFF24365E))),
+              border: Border.all(color: CoresGalaxy.borda)),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
@@ -1678,7 +1659,7 @@ class _InicioTabState extends State<InicioTab> {
           decoration: BoxDecoration(
               color: superficie,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFF24365E))),
+              border: Border.all(color: CoresGalaxy.borda)),
           child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1764,7 +1745,7 @@ class _InicioTabState extends State<InicioTab> {
       decoration: BoxDecoration(
           color: superficie,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFF24365E))),
+          border: Border.all(color: CoresGalaxy.borda)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           const Expanded(
@@ -1817,7 +1798,7 @@ class _InicioTabState extends State<InicioTab> {
               decoration: BoxDecoration(
                   color: superficie,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFF24365E))),
+                  border: Border.all(color: CoresGalaxy.borda)),
               child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -1988,7 +1969,7 @@ class _CartaoTabState extends State<CartaoTab> {
                   color: conta.estiloCartao == estilo ? fundo : texto,
                   fontWeight: FontWeight.w600),
               backgroundColor: superficie,
-              side: const BorderSide(color: Color(0xFF24365E)),
+              side: const BorderSide(color: CoresGalaxy.borda),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               onSelected: (_) => setState(() {
                 conta.estiloCartao = estilo;
@@ -2017,7 +1998,7 @@ class _CartaoTabState extends State<CartaoTab> {
                   color: ciano),
               onChanged: (v) => setState(() => conta.cartaoBloqueado = v),
             ),
-            const Divider(color: Color(0xFF24365E), height: 1),
+            const Divider(color: CoresGalaxy.borda, height: 1),
             const ListTile(
               leading: Icon(Icons.speed_outlined, color: ciano),
               title: Text('Limite diário simulado',
@@ -2025,7 +2006,7 @@ class _CartaoTabState extends State<CartaoTab> {
               subtitle: Text('R\$ 10.000,00 fictícios',
                   style: TextStyle(color: suave)),
             ),
-            const Divider(color: Color(0xFF24365E), height: 1),
+            const Divider(color: CoresGalaxy.borda, height: 1),
             const ListTile(
               leading: Icon(Icons.visibility_off_outlined, color: ciano),
               title: Text('Número do cartão',
@@ -2146,7 +2127,7 @@ class _AjudaTabState extends State<AjudaTab> {
                 label: Text(pergunta),
                 backgroundColor: superficie,
                 labelStyle: const TextStyle(color: texto),
-                side: const BorderSide(color: Color(0xFF24365E)),
+                side: const BorderSide(color: CoresGalaxy.borda),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 onPressed: () => enviar(pergunta),
@@ -2177,7 +2158,7 @@ class _AjudaTabState extends State<AjudaTab> {
                     bottomRight: Radius.circular(m.bot ? 20 : 4),
                   ),
                   border: Border.all(
-                      color: m.bot ? const Color(0xFF24365E) : ciano),
+                      color: m.bot ? CoresGalaxy.borda : ciano),
                 ),
                 child: Text(m.texto,
                     style:
@@ -2269,7 +2250,7 @@ class PerfilTab extends StatelessWidget {
                       : conta.endereco,
                   style: const TextStyle(color: suave, height: 1.4)),
             ),
-            const Divider(color: Color(0xFF24365E), height: 1),
+            const Divider(color: CoresGalaxy.borda, height: 1),
             ListTile(
               leading: const Icon(Icons.credit_card_outlined, color: ciano),
               title: const Text('Cartão',
@@ -2278,7 +2259,7 @@ class PerfilTab extends StatelessWidget {
                   '${conta.estiloCartao} • ${conta.cartaoBloqueado ? 'bloqueado' : 'desbloqueado'} (simulado)',
                   style: const TextStyle(color: suave)),
             ),
-            const Divider(color: Color(0xFF24365E), height: 1),
+            const Divider(color: CoresGalaxy.borda, height: 1),
             const ListTile(
               leading: Icon(Icons.shield_outlined, color: ciano),
               title: Text('Segurança do teste',
@@ -2375,7 +2356,7 @@ class _OpenFinancePageState extends State<OpenFinancePage> {
                     selected: banco == b,
                     selectedColor: dourado,
                     backgroundColor: superficie,
-                    side: const BorderSide(color: Color(0xFF24365E)),
+                    side: const BorderSide(color: CoresGalaxy.borda),
                     labelStyle: TextStyle(
                         color: banco == b ? fundo : texto,
                         fontWeight: FontWeight.w600),

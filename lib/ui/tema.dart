@@ -4,25 +4,32 @@
 import 'package:flutter/material.dart';
 
 abstract final class CoresGalaxy {
-  static const fundoEscuro = Color(0xFF050914);
-  static const superficie = Color(0xFF0D1730);
-  static const superficie2 = Color(0xFF12203F);
+  static const fundoEscuro = Color(0xFF05060F);
+  static const superficie = Color(0xFF0A0D24);
+  static const superficie2 = Color(0xFF11163A);
   static const ciano = Color(0xFF38E1FF);
   static const dourado = Color(0xFFFFC24B);
-  static const texto = Color(0xFFE8F2FF);
-  static const suave = Color(0xFFB7CBE8);
-  static const erro = Color(0xFFFFB4AB);
+  static const texto = Color(0xFFEEF0FF);
+  static const suave = Color(0xFFA7ADD6);
+  static const erro = Color(0xFFFB7185);
   static const lilas = Color(0xFFE4E8FB);
   static const tinta = Color(0xFF141A33);
   static const suaveClaro = Color(0xFF4A5578);
   static const azul = Color(0xFF2F5CFF);
-  static const azul2 = Color(0xFF0E7FD8);
+  static const azul2 = Color(0xFF0E9BC4);
+  static const accent = Color(0xFF4F7CFF);
+  static const verde = Color(0xFF2EE6A8);
+  static const verdeEscuro = Color(0xFF059669);
+  static const ambar = Color(0xFFD97706);
+  static const muted2 = Color(0xFF7E86B8);
+  static const borda = Color(0x38608CFF);
   static const hero1 = Color(0xFF05060F);
   static const hero2 = Color(0xFF1B1060);
   static const hero3 = Color(0xFF173A9E);
 }
 
-const fonteGalaxy = 'Sora';
+const fonteGalaxy = 'Manrope';
+const fonteTitulo = 'Outfit';
 const fontesFallback = ['Roboto', 'sans-serif'];
 
 ThemeData temaGalaxyEscuro() {
@@ -46,32 +53,32 @@ ThemeData temaGalaxyEscuro() {
       filled: true,
       fillColor: CoresGalaxy.superficie,
       labelStyle: const TextStyle(color: CoresGalaxy.suave),
-      hintStyle: const TextStyle(color: Color(0xFF8FA8CC)),
+      hintStyle: const TextStyle(color: Color(0xFF646CA3)),
       helperStyle: const TextStyle(color: CoresGalaxy.suave),
       errorStyle: const TextStyle(color: CoresGalaxy.erro, fontSize: 14),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFF24365E))),
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: CoresGalaxy.borda)),
       enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFF24365E))),
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: CoresGalaxy.borda)),
       focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           borderSide: const BorderSide(color: CoresGalaxy.ciano, width: 2)),
       errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           borderSide: const BorderSide(color: CoresGalaxy.erro)),
       focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           borderSide: const BorderSide(color: CoresGalaxy.erro, width: 2)),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: CoresGalaxy.dourado,
-        foregroundColor: CoresGalaxy.fundoEscuro,
+        backgroundColor: CoresGalaxy.azul,
+        foregroundColor: Colors.white,
         minimumSize: const Size.fromHeight(56),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         textStyle: const TextStyle(
             fontFamily: fonteGalaxy,
             fontFamilyFallback: fontesFallback,
@@ -84,7 +91,7 @@ ThemeData temaGalaxyEscuro() {
         foregroundColor: CoresGalaxy.ciano,
         minimumSize: const Size.fromHeight(56),
         side: const BorderSide(color: CoresGalaxy.ciano),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         textStyle: const TextStyle(
             fontFamily: fonteGalaxy,
             fontFamilyFallback: fontesFallback,
@@ -94,7 +101,7 @@ ThemeData temaGalaxyEscuro() {
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: CoresGalaxy.superficie,
-      indicatorColor: CoresGalaxy.superficie2,
+      indicatorColor: const Color(0x664F7CFF),
       labelTextStyle: WidgetStateProperty.all(
           const TextStyle(fontSize: 13, color: CoresGalaxy.texto)),
     ),
