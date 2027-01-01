@@ -2,7 +2,7 @@
 // Guarda cache da home (SDUI), saldo e extrato recentes cifrados
 // com AES-256-GCM no Android: a chave é gerada no aparelho e fica
 // no Android Keystore (cofre seguro), nunca escrita no código e
-// nunca vista pelo Dart (canal 'br.galaxypay.galaxy_pay/cofre', MainActivity).
+// nunca vista pelo Dart (canal 'br.galaxypay/cofre', MainActivity).
 // Sem internet o app abre do cache; operação local marca
 // pendenteSincronizacao e sincroniza quando a rede voltar.
 // NUNCA senha, CPF completo ou token. Cache pequeno (Moto E13).
@@ -154,7 +154,7 @@ class CacheLocal {
   void definirNotificacao(String canal, String tipo, bool ligado) =>
       _notificacoes['$canal:$tipo'] = ligado;
 
-  static const _cofre = MethodChannel('br.galaxypay.galaxy_pay/cofre');
+  static const _cofre = MethodChannel('br.galaxypay/cofre');
 
   /// Só pros testes/desktop sem Android Keystore: permite o
   /// arquivo temporário antigo. No aparelho fica sempre false e

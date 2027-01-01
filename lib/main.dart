@@ -14,6 +14,7 @@ import 'ui/animacao_3d.dart';
 import 'ui/home_sdui.dart';
 import 'viewmodel/home_view_model.dart';
 import 'ui/pix_modalidades.dart';
+import 'ui/recuperacao_dados.dart';
 import 'ui/tema.dart';
 import 'ui/seu_dinheiro.dart';
 
@@ -397,6 +398,17 @@ class _LoginPageState extends State<LoginPage> {
                 label: 'Senha',
                 helper: 'Usa uma senha só pra esta versão.',
                 autofill: null),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                        builder: (_) => const RecuperacaoAcessoPage())),
+                style: TextButton.styleFrom(
+                    foregroundColor: ciano, minimumSize: const Size(48, 48)),
+                child: const Text('Esqueci minha senha / perdi o acesso'),
+              ),
+            ),
             if (conta.desbloqueio == 'biometria' ||
                 conta.desbloqueio == 'senha_aparelho') ...[
               const SizedBox(height: 16),
@@ -4851,6 +4863,35 @@ class PerfilTab extends StatelessWidget {
                     style: const TextStyle(color: suave)),
               ])),
         ]),
+        const SizedBox(height: 24),
+        Container(
+          decoration: BoxDecoration(
+              color: superficie, borderRadius: BorderRadius.circular(20)),
+          child: Column(children: [
+            ListTile(
+              leading: const Icon(Icons.badge_outlined, color: ciano),
+              title: const Text('Dados da conta',
+                  style: TextStyle(color: texto, fontWeight: FontWeight.w600)),
+              subtitle: Text(
+                  'Telefone ${mascararTelefone(conta.celular)} • E-mail ${mascararEmail(conta.email)}',
+                  style: const TextStyle(color: suave, height: 1.4)),
+              trailing: const Icon(Icons.chevron_right, color: suave),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const DadosContaPage())),
+            ),
+            const Divider(color: CoresGalaxy.borda, height: 1),
+            ListTile(
+              leading: const Icon(Icons.lock_outline, color: ciano),
+              title: const Text('Trocar senha',
+                  style: TextStyle(color: texto, fontWeight: FontWeight.w600)),
+              subtitle: const Text('Senha atual + nova senha',
+                  style: TextStyle(color: suave)),
+              trailing: const Icon(Icons.chevron_right, color: suave),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const TrocarSenhaPage())),
+            ),
+          ]),
+        ),
         const SizedBox(height: 24),
         Container(
           decoration: BoxDecoration(

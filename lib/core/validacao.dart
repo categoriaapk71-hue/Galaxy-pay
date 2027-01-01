@@ -73,3 +73,76 @@ String hashSimples(String s) {
   }
   return h.toRadixString(16);
 }
+
+bool emailValido(String s) =>
+    RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$').hasMatch(s.trim());
+
+/// Celular brasileiro com DDD: 11 dígitos, DDD válido e 9 na frente
+/// do número. Aceita também fixo de 10 dígitos pra contato.
+bool celularValido(String s) {
+  final d = s.replaceAll(RegExp(r'\D'), '');
+  if (d.length != 10 && d.length != 11) return false;
+  final ddd = int.tryParse(d.substring(0, 2)) ?? 0;
+  if (ddd < 11 || ddd > 99) return false;
+  if (d.length == 11 && d[2] != '9') return false;
+  return !RegExp(r'^(\d)\1+$').hasMatch(d);
+}
+
+String formatarCelular(String s) {
+  final d = s.replaceAll(RegExp(r'\D'), '');
+  if (d.length == 11) {
+    return '(${d.substring(0, 2)}) ${d.substring(2, 7)}-${d.substring(7)}';
+  }
+  if (d.length == 10) {
+    return '(${d.substring(0, 2)}) ${d.substring(2, 6)}-${d.substring(6)}';
+  }
+  return s.trim();
+}
+
+String mascararEmail(String? v) {
+  final t = (v ?? '').trim();
+  if (!t.contains('@')) return 'e-mail cadastrado •••';
+  final partes = t.split('@');
+  final inicio = partes.first.isEmpty ? '•' : partes.first[0];
+  return '$inicio•••@${partes.last}';
+}
+
+String mascararTelefone(String? v) {
+  final d = (v ?? '').replaceAll(RegExp(r'\D'), '');
+  if (d.length < 10) return 'telefone cadastrado •••';
+  return '(${d.substring(0, 2)}) •••••-${d.substring(d.length - 4)}';
+}
+
+/// Lê dd/mm/aaaa de verdade (31/02 não passa).
+DateTime? lerDataNascimento(String s) {
+  final m = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(s.trim());
+  if (m == null) return null;
+  final dia = int.parse(m.group(1)!);
+  final mes = int.parse(m.group(2)!);
+  final ano = int.parse(m.group(3)!);
+  final data = DateTime(ano, mes, dia);
+  if (data.year != ano || data.month != mes || data.day != dia) return null;
+  return data;
+}
+
+String? erroDataNascimento(DateTime? data, {DateTime? hoje}) {
+  if (data == null) return 'Digita a data no formato dia/mês/ano. Ex.: 15/06/2000.';
+  final agora = hoje ?? DateTime.now();
+  final hojeSemHora = DateTime(agora.year, agora.month, agora.day);
+  if (data.isAfter(hojeSemHora)) {
+    return 'Data de nascimento não pode ser no futuro.';
+  }
+  var idade = hojeSemHora.year - data.year;
+  if (hojeSemHora.month < data.month ||
+      (hojeSemHora.month == data.month && hojeSemHora.day < data.day)) {
+    idade--;
+  }
+  if (idade < 18) return 'Pra abrir conta na Galaxy Pay precisa ter 18 anos ou mais.';
+  if (idade > 120) return 'Confere o ano de nascimento e tenta de novo.';
+  return null;
+}
+
+String formatarData(DateTime d) {
+  String dois(int v) => v.toString().padLeft(2, '0');
+  return '${dois(d.day)}/${dois(d.month)}/${d.year}';
+}

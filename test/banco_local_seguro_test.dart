@@ -6,7 +6,7 @@ import 'package:galaxy_pay/data/conta.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const canal = MethodChannel('br.galaxypay.galaxy_pay/cofre');
+  const canal = MethodChannel('br.galaxypay/cofre');
   String? guardado;
 
   setUp(() {

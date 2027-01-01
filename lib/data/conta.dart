@@ -133,6 +133,9 @@ class Conta extends ChangeNotifier {
   String profissao = '';
   String email = '';
   String celular = '';
+  // Só na memória nesta versão de teste: dado de identidade não
+  // entra no cache local.
+  DateTime? dataNascimento;
   String renda = '';
   String estiloCartao = 'Órbita';
   String desbloqueio = ''; // '', 'biometria', 'senha_aparelho', 'nenhum'
@@ -188,6 +191,26 @@ class Conta extends ChangeNotifier {
   void _concluirChave(String? chave, double valor) {
     if (chave != null) _idempotencia[chave] = (valor, 'concluida');
     ultimoStatusIdempotencia = 'concluida';
+  }
+
+  void atualizarEmail(String novo) {
+    email = novo.trim();
+    notifyListeners();
+  }
+
+  void atualizarCelular(String novo) {
+    celular = novo.trim();
+    notifyListeners();
+  }
+
+  void atualizarDataNascimento(DateTime nova) {
+    dataNascimento = nova;
+    notifyListeners();
+  }
+
+  void trocarSenhaHash(String novoHash) {
+    senhaHash = novoHash;
+    notifyListeners();
   }
 
   String get _meuNome => nome.isEmpty ? 'Kleyson' : nome;
