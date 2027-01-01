@@ -155,8 +155,12 @@ void main() {
     expect(find.textContaining('simulado'), findsNothing);
     await tester.tap(find.text('Enviar Pix'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Pix enviado'), findsWidgets);
-    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('Comprovante'), findsOneWidget);
+    expect(find.text('Destino'), findsOneWidget);
+    expect(find.text('Origem'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Voltar pra conta'), 200,
+        scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Voltar pra conta'));
     await tester.pumpAndSettle();
     // Pagar boleto
     await tester.tap(find.text('Pagar boleto').first);
@@ -171,8 +175,10 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '21999999999');
     await tester.tap(find.text('Recarregar'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Recarga confirmada'), findsWidgets);
-    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('Comprovante'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Voltar pra conta'), 200,
+        scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Voltar pra conta'));
     await tester.pumpAndSettle();
     // Cofrinho
     await tester.tap(find.text('Cofrinho').first);
@@ -180,6 +186,7 @@ void main() {
     expect(find.text('Cofrinho Galaxy'), findsOneWidget);
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
+    expect(find.text('Comprovante'), findsOneWidget);
     expect(find.textContaining('Guardado no cofrinho'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
@@ -676,5 +683,21 @@ void main() {
     await tester.tap(find.text('Abrir ticket'));
     await tester.pumpAndSettle();
     expect(find.textContaining('GALAXY-TKT-'), findsOneWidget);
+  });
+
+  test('comprovante pix origem destino cpf mascarado', () {
+    conta.nome = 'Kleyson Silva';
+    conta.cpfTeste = '12345678901';
+    final saldoAntes = conta.saldoSimulado;
+    expect(conta.pixSimulado(10, destino: '98765432100'), isTrue);
+    final mov = conta.movimentos.first;
+    expect(conta.saldoSimulado, saldoAntes - 10);
+    expect(mov.pagadorNome, 'Kleyson Silva');
+    expect(mov.pagadorDoc, '***.456.789-**');
+    expect(mov.destinatarioDoc, '***.654.321-**');
+    expect(mov.chave, '***.654.321-**');
+    expect(mov.textoComprovante, contains('ID da transação: ${mov.id}'));
+    expect(mov.textoComprovante, isNot(contains('12345678901')));
+    expect(mov.textoComprovante, isNot(contains('98765432100')));
   });
 }

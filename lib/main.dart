@@ -3126,8 +3126,7 @@ class _InicioTabState extends State<InicioTab> {
                 }
                 setState(() {});
                 Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Guardado no cofrinho!')));
+                mostrarComprovante(context, conta.movimentos.first);
               },
               child: const Text('Guardar'),
             )),
@@ -3147,8 +3146,7 @@ class _InicioTabState extends State<InicioTab> {
                 }
                 setState(() {});
                 Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Retirado do cofrinho!')));
+                mostrarComprovante(context, conta.movimentos.first);
               },
               child: const Text('Retirar'),
             )),
@@ -3423,14 +3421,19 @@ class _InicioTabState extends State<InicioTab> {
                   }
                   final ok = switch (tipo) {
                     'Pix' => conta.pixSimulado(v,
-                        chaveIdempotencia: chaveIdempotencia),
+                        chaveIdempotencia: chaveIdempotencia,
+                        destino: destinoCtrl.text.trim()),
                     'Transferir' => conta.pixSimulado(v,
-                        chaveIdempotencia: chaveIdempotencia),
-                    'Depositar' => conta.cobrarQrSimulado(v),
+                        chaveIdempotencia: chaveIdempotencia,
+                        destino: destinoCtrl.text.trim(),
+                        transferencia: true),
+                    'Depositar' => conta.cobrarQrSimulado(v, deposito: true),
                     'Pagar boleto' => conta.pagarBoletoSimulado(v,
-                        chaveIdempotencia: chaveIdempotencia),
+                        chaveIdempotencia: chaveIdempotencia,
+                        codigo: destinoCtrl.text.trim()),
                     'Recarga telefone' => conta.recargaSimulada(v,
-                        chaveIdempotencia: chaveIdempotencia),
+                        chaveIdempotencia: chaveIdempotencia,
+                        numero: destinoCtrl.text.trim()),
                     'Cobrar QR' => conta.cobrarQrSimulado(v),
                     _ => true,
                   };
@@ -3441,16 +3444,12 @@ class _InicioTabState extends State<InicioTab> {
                   }
                   setState(() {});
                   Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content: Text(switch (tipo) {
-                    'Pix' => 'Pix enviado! Tá no extrato.',
-                    'Pagar boleto' => 'Boleto pago! Tá no extrato.',
-                    'Cobrar QR' => 'Recebimento QR caiu no saldo!',
-                    'Transferir' => 'Transferência enviada! Tá no extrato.',
-                    'Depositar' => 'Depósito caiu no saldo!',
-                    'Recarga telefone' => 'Recarga confirmada! Tá no extrato.',
-                    _ => 'Pronto!',
-                  })));
+                  if (tipo == 'Indicar') {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Pronto!')));
+                  } else {
+                    mostrarComprovante(context, conta.movimentos.first);
+                  }
                 },
                 child: Text(switch (tipo) {
                   'Indicar' => 'Entendi',
@@ -3472,6 +3471,111 @@ class _InicioTabState extends State<InicioTab> {
       ),
     );
   }
+}
+
+/// Comprovante completo: pra onde foi, de quem é, CPF/CNPJ mascarado
+/// e instituição dos dois lados. Compartilhar copia o texto completo.
+void mostrarComprovante(BuildContext context, Movimento mov) {
+  Widget linha(String rotulo, String valor) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+              width: 128,
+              child: Text(rotulo,
+                  style: const TextStyle(color: suave, fontSize: 13))),
+          Expanded(
+              child: Text(valor,
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                      color: texto, fontWeight: FontWeight.w600))),
+        ]),
+      );
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: superficie,
+    shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    builder: (ctx) => Padding(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.receipt_long_outlined, color: dourado, size: 52),
+          const SizedBox(height: 10),
+          const Text('Comprovante',
+              style: TextStyle(
+                  color: texto, fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          Text(mov.titulo, style: const TextStyle(color: suave)),
+          const SizedBox(height: 10),
+          Text(reais(mov.valor.abs()),
+              style: const TextStyle(
+                  color: dourado, fontSize: 34, fontWeight: FontWeight.bold)),
+          Text('✓ ${mov.status}',
+              style: const TextStyle(
+                  color: ciano, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 20),
+          linha('Data e hora', mov.dataHora),
+          linha('Tipo', mov.titulo),
+          const Align(
+              alignment: Alignment.centerLeft,
+              child: Text('Destino',
+                  style: TextStyle(
+                      color: texto,
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold))),
+          const SizedBox(height: 10),
+          linha('Nome', mov.destinatarioNome),
+          linha('CPF/CNPJ', mov.destinatarioDoc),
+          linha('Instituição', mov.destinatarioInst),
+          linha('Chave / código', mov.chave),
+          const Align(
+              alignment: Alignment.centerLeft,
+              child: Text('Origem',
+                  style: TextStyle(
+                      color: texto,
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold))),
+          const SizedBox(height: 10),
+          linha('Nome', mov.pagadorNome),
+          linha('CPF/CNPJ', mov.pagadorDoc),
+          linha('Instituição', mov.pagadorInst),
+          linha('Saldo da conta', reais(conta.saldoSimulado)),
+          const SizedBox(height: 6),
+          Text(
+              'Galaxy Pay · parceiro autorizado em preparação\nID da transação: ${mov.id}\nPrecisa de ajuda? Fala com a gente na aba Ajuda do aplicativo.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: suave, height: 1.45, fontSize: 13)),
+          const SizedBox(height: 6),
+          const Text(
+              'CPF/CNPJ sempre mascarado, nunca completo. Nesta versão de teste nenhum dinheiro real se moveu.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: suave, height: 1.4, fontSize: 13)),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(
+                    ClipboardData(text: mov.textoComprovante));
+                if (ctx.mounted) {
+                  ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
+                      content: Text(
+                          'Comprovante copiado! Cola onde quiser compartilhar.')));
+                }
+              },
+              icon: const Icon(Icons.share_outlined),
+              label: const Text('Compartilhar comprovante'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Voltar pra conta')),
+        ]),
+      ),
+    ),
+  );
 }
 
 class ExtratoTab extends StatefulWidget {
@@ -3590,7 +3694,7 @@ class _ExtratoTabState extends State<ExtratoTab> {
           ),
         for (final mov in lista)
           InkWell(
-            onTap: () => _comprovante(context, mov),
+            onTap: () => mostrarComprovante(context, mov),
             borderRadius: BorderRadius.circular(16),
             child: Container(
               margin: const EdgeInsets.only(bottom: 10),
@@ -3627,53 +3731,6 @@ class _ExtratoTabState extends State<ExtratoTab> {
     );
   }
 
-  void _comprovante(BuildContext context, Movimento mov) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: superficie,
-        icon: const Icon(Icons.receipt_long_outlined, color: dourado, size: 44),
-        title: const Text('Comprovante',
-            style: TextStyle(color: texto, fontWeight: FontWeight.bold)),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          _linhaComp('Tipo', mov.titulo),
-          _linhaComp('Detalhe', mov.detalhe),
-          _linhaComp('Categoria', mov.categoria),
-          _linhaComp('Quando', mov.quando),
-          _linhaComp('Valor',
-              '${mov.valor >= 0 ? '+' : '-'} ${reais(mov.valor.abs())}'),
-          _linhaComp('Saldo da conta', reais(conta.saldoSimulado)),
-          const SizedBox(height: 10),
-          const Text('Comprovante desta versão, sem valor fiscal.',
-              style: TextStyle(color: suave, height: 1.4)),
-        ]),
-        actions: [
-          TextButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('Comprovante pronto pra compartilhar.')));
-              },
-              child: const Text('Compartilhar')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Fechar')),
-        ],
-      ),
-    );
-  }
-
-  Widget _linhaComp(String rotulo, String valor) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Row(children: [
-          SizedBox(
-              width: 110,
-              child: Text(rotulo, style: const TextStyle(color: suave))),
-          Expanded(
-              child: Text(valor,
-                  style: const TextStyle(
-                      color: texto, fontWeight: FontWeight.w600))),
-        ]),
-      );
 }
 
 class CartaoTab extends StatefulWidget {
@@ -3687,7 +3744,36 @@ class _CartaoTabState extends State<CartaoTab> {
   void _aviso(String msg) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 
+  Widget _caixa(List<Widget> filhos) => Container(
+        decoration: BoxDecoration(
+            color: superficie,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: CoresGalaxy.borda)),
+        child: Column(children: filhos),
+      );
+
+  Widget _opcao(IconData icone, String titulo, String sub, VoidCallback onTap) =>
+      ListTile(
+        leading: Icon(icone, color: ciano),
+        title: Text(titulo,
+            style: const TextStyle(color: texto, fontWeight: FontWeight.w600)),
+        subtitle: Text(sub, style: const TextStyle(color: suave)),
+        trailing: const Icon(Icons.chevron_right, color: suave),
+        minTileHeight: 56,
+        onTap: onTap,
+      );
+
   void _verNumero({required bool virtual}) {
+    Widget linha(String r, String v) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(children: [
+            SizedBox(width: 84, child: Text(r, style: const TextStyle(color: suave))),
+            Expanded(
+                child: SelectableText(v,
+                    style: const TextStyle(
+                        color: texto, fontWeight: FontWeight.w600))),
+          ]),
+        );
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -3695,15 +3781,11 @@ class _CartaoTabState extends State<CartaoTab> {
         title: Text(virtual ? 'Cartão virtual' : 'Cartão físico',
             style: const TextStyle(color: texto, fontWeight: FontWeight.bold)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          _linhaDado(
-              'Número',
-              virtual
-                  ? conta.numeroVirtualCompleto
-                  : conta.numeroFisicoCompleto),
-          _linhaDado('Validade',
-              virtual ? conta.validadeVirtual : conta.validadeFisico),
-          _linhaDado('CVV', virtual ? conta.cvvVirtual : conta.cvvFisico),
-          _linhaDado('Nome',
+          linha('Número',
+              virtual ? conta.numeroVirtualCompleto : conta.numeroFisicoCompleto),
+          linha('Validade', virtual ? conta.validadeVirtual : conta.validadeFisico),
+          linha('CVV', virtual ? conta.cvvVirtual : conta.cvvFisico),
+          linha('Nome',
               conta.nome.isEmpty ? 'CLIENTE GALAXY' : conta.nome.toUpperCase()),
           const SizedBox(height: 12),
           const Text(
@@ -3716,49 +3798,6 @@ class _CartaoTabState extends State<CartaoTab> {
         ],
       ),
     );
-  }
-
-  Widget _linhaDado(String rotulo, String valor) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Row(children: [
-          SizedBox(
-              width: 84,
-              child: Text(rotulo, style: const TextStyle(color: suave))),
-          Expanded(
-              child: SelectableText(valor,
-                  style: const TextStyle(
-                      color: texto, fontWeight: FontWeight.w600))),
-        ]),
-      );
-
-  Future<void> _aumentarLimite() async {
-    if (conta.limiteDiario >= 10000) {
-      _aviso('Limite diário já tá no máximo: R\$ 10.000.');
-      return;
-    }
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: superficie,
-        title: const Text('Aumentar limite diário',
-            style: TextStyle(color: texto, fontWeight: FontWeight.bold)),
-        content: Text(
-            'Hoje: ${reais(conta.limiteDiario)} por dia.\nPedir aumento pra ${reais(conta.limiteDiario + 1000)}? Nesta versão a análise aprova na hora; com parceiro autorizado, depende do teu histórico.',
-            style: const TextStyle(color: suave, height: 1.45)),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Agora não')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Pedir aumento')),
-        ],
-      ),
-    );
-    if (ok == true && mounted) {
-      setState(() => conta.aumentarLimite());
-      _aviso('Limite diário aumentado pra ${reais(conta.limiteDiario)}.');
-    }
   }
 
   void _compraVirtual() {
@@ -3807,7 +3846,7 @@ class _CartaoTabState extends State<CartaoTab> {
                 }
                 setState(() {});
                 Navigator.pop(ctx);
-                _aviso('Compra aprovada! Tá no extrato.');
+                mostrarComprovante(context, conta.movimentos.first);
               },
               child: const Text('Confirmar compra'),
             ),
@@ -3816,26 +3855,6 @@ class _CartaoTabState extends State<CartaoTab> {
       ),
     );
   }
-
-  Widget _opcao(
-          IconData icone, String titulo, String sub, VoidCallback onTap) =>
-      ListTile(
-        leading: Icon(icone, color: ciano),
-        title: Text(titulo,
-            style: const TextStyle(color: texto, fontWeight: FontWeight.w600)),
-        subtitle: Text(sub, style: const TextStyle(color: suave)),
-        trailing: const Icon(Icons.chevron_right, color: suave),
-        minTileHeight: 56,
-        onTap: onTap,
-      );
-
-  Widget _caixa(List<Widget> filhos) => Container(
-        decoration: BoxDecoration(
-            color: superficie,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: CoresGalaxy.borda)),
-        child: Column(children: filhos),
-      );
 
   @override
   Widget build(BuildContext context) {
@@ -3850,7 +3869,6 @@ class _CartaoTabState extends State<CartaoTab> {
             'Pré-pago, sem anuidade e sem fatura. Primeiro cria o virtual e pede o físico; depois controla tudo por aqui.',
             style: TextStyle(color: suave, fontSize: 16, height: 1.4)),
         const SizedBox(height: 24),
-        // 1) Criar virtual / pedir físico
         if (!conta.virtualCriado) ...[
           SizedBox(
             width: double.infinity,
@@ -3879,7 +3897,6 @@ class _CartaoTabState extends State<CartaoTab> {
           ),
           const SizedBox(height: 24),
         ],
-        // Virtual
         const Text('Cartão virtual',
             style: TextStyle(
                 fontSize: 18, fontWeight: FontWeight.bold, color: texto)),
@@ -3947,15 +3964,12 @@ class _CartaoTabState extends State<CartaoTab> {
             _opcao(Icons.visibility_outlined, 'Ver número do virtual',
                 conta.numeroVirtual, () => _verNumero(virtual: true)),
             const Divider(color: CoresGalaxy.borda, height: 1),
-            _opcao(
-                Icons.receipt_long_outlined,
-                'Ver extrato do cartão',
+            _opcao(Icons.receipt_long_outlined, 'Ver extrato do cartão',
                 'Compras do virtual aparecem no extrato',
                 () => widget.irPara(1)),
           ]),
         ],
         const SizedBox(height: 28),
-        // Físico
         const Text('Cartão físico',
             style: TextStyle(
                 fontSize: 18, fontWeight: FontWeight.bold, color: texto)),
@@ -3968,13 +3982,11 @@ class _CartaoTabState extends State<CartaoTab> {
         _caixa([
           ListTile(
             leading: const Icon(Icons.local_shipping_outlined, color: ciano),
-            title: const Text('Entrega',
+            title: const Text('Entrega do físico',
                 style: TextStyle(color: texto, fontWeight: FontWeight.w600)),
-            subtitle: Text(
-                conta.fisicoPedido
-                    ? '${conta.fisicoStatus} • ${conta.endereco.isEmpty ? 'endereço do cadastro' : conta.endereco}'
-                    : 'Ainda não pedido. Toca em “Pedir cartão físico” acima.',
+            subtitle: Text(conta.fisicoStatus,
                 style: const TextStyle(color: suave)),
+            minTileHeight: 56,
           ),
           const Divider(color: CoresGalaxy.borda, height: 1),
           SwitchListTile(
@@ -3986,46 +3998,28 @@ class _CartaoTabState extends State<CartaoTab> {
             title: const Text('Bloquear cartão físico',
                 style: TextStyle(color: texto, fontWeight: FontWeight.w600)),
             subtitle: Text(
-                conta.cartaoBloqueado ? 'Bloqueado na hora.' : 'Desbloqueado.',
+                conta.cartaoBloqueado
+                    ? 'Bloqueado na hora.'
+                    : 'Desbloqueado.',
                 style: const TextStyle(color: suave)),
             onChanged: (v) => setState(() => conta.cartaoBloqueado = v),
           ),
           const Divider(color: CoresGalaxy.borda, height: 1),
-          _opcao(
-              Icons.speed_outlined,
-              'Aumentar limite',
-              'Limite diário atual: ${reais(conta.limiteDiario)}',
-              _aumentarLimite),
-          const Divider(color: CoresGalaxy.borda, height: 1),
           _opcao(Icons.visibility_outlined, 'Ver número do físico',
               conta.numeroFisico, () => _verNumero(virtual: false)),
           const Divider(color: CoresGalaxy.borda, height: 1),
-          _opcao(Icons.receipt_long_outlined, 'Ver extrato',
-              'Movimentos da conta e dos cartões', () => widget.irPara(1)),
-        ]),
-        const SizedBox(height: 24),
-        const Text('Estilo do cartão',
-            style: TextStyle(
-                fontSize: 18, fontWeight: FontWeight.bold, color: texto)),
-        const SizedBox(height: 12),
-        Wrap(spacing: 12, runSpacing: 12, children: [
-          for (final estilo in ['Nebulosa', 'Eclipse', 'Órbita'])
-            ChoiceChip(
-              label: Text(estilo),
-              selected: conta.estiloCartao == estilo,
-              selectedColor: dourado,
-              labelStyle: TextStyle(
-                  color: conta.estiloCartao == estilo ? fundo : texto,
-                  fontWeight: FontWeight.w600),
-              backgroundColor: superficie,
-              side: const BorderSide(color: CoresGalaxy.borda),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              onSelected: (_) => setState(() {
-                conta.estiloCartao = estilo;
-                CacheLocal.instancia.estiloCartao = estilo;
-                CacheLocal.instancia.salvar();
-              }),
-            ),
+          _opcao(
+              Icons.trending_up_outlined,
+              'Limite diário: ${reais(conta.limiteDiario)}',
+              'Pedir aumento de limite',
+              () {
+            if (conta.aumentarLimite()) {
+              setState(() {});
+              _aviso('Limite diário aumentado pra ${reais(conta.limiteDiario)}.');
+            } else {
+              _aviso('Limite diário já tá no máximo: R\$ 10.000.');
+            }
+          }),
         ]),
       ],
     );

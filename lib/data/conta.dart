@@ -1,12 +1,76 @@
 // Data: modelo da conta do cliente (protótipo simulado, só na memória).
+/// CPF/CNPJ sempre mascarado no comprovante, nunca completo.
+String mascararDoc(String? v) {
+  final d = (v ?? '').replaceAll(RegExp(r'\D'), '');
+  if (d.length == 11) return '***.${d.substring(3, 6)}.${d.substring(6, 9)}-**';
+  if (d.length == 14) return '**.***.${d.substring(5, 8)}/****-**';
+  return '***.***.***-**';
+}
+
+String mascararChave(String? v) {
+  final t = (v ?? '').trim();
+  final d = t.replaceAll(RegExp(r'\D'), '');
+  if (d.length == 11 || d.length == 14) return mascararDoc(d);
+  if (t.contains('@')) {
+    final partes = t.split('@');
+    return '${partes.first.length >= 2 ? partes.first.substring(0, 2) : '*'}***@${partes.last}';
+  }
+  if (d.length >= 10) return '(${d.substring(0, 2)}) *****-${d.substring(d.length - 4)}';
+  return t.length > 24 ? '${t.substring(0, 10)}…${t.substring(t.length - 6)}' : t;
+}
+
 class Movimento {
-  const Movimento(this.titulo, this.detalhe, this.valor,
-      {this.categoria = 'Conta', this.quando = 'Hoje'});
+  Movimento(this.titulo, this.detalhe, this.valor,
+      {this.categoria = 'Conta',
+      this.quando = 'Hoje',
+      String? id,
+      this.status = 'Concluído',
+      this.chave = '—',
+      this.pagadorNome = '',
+      this.pagadorDoc = '***.***.***-**',
+      this.pagadorInst = 'Galaxy Pay (parceiro autorizado em preparação)',
+      this.destinatarioNome = '',
+      this.destinatarioDoc = '***.***.***-**',
+      this.destinatarioInst =
+          'Galaxy Pay (parceiro autorizado em preparação)',
+      String? dataHora})
+      : id = id ??
+            'GP${DateTime.now().microsecondsSinceEpoch.toRadixString(36).toUpperCase()}',
+        dataHora = dataHora ?? _agora();
+  static String _agora() {
+    final n = DateTime.now();
+    String dois(int v) => v.toString().padLeft(2, '0');
+    return '${dois(n.day)}/${dois(n.month)}/${n.year}, ${dois(n.hour)}:${dois(n.minute)}:${dois(n.second)}';
+  }
+
   final String titulo;
   final String detalhe;
   final double valor;
   final String categoria;
   final String quando;
+  final String id;
+  final String status;
+  final String chave;
+  final String pagadorNome;
+  final String pagadorDoc;
+  final String pagadorInst;
+  final String destinatarioNome;
+  final String destinatarioDoc;
+  final String destinatarioInst;
+  final String dataHora;
+
+  String get textoComprovante => [
+        'COMPROVANTE GALAXY PAY',
+        titulo,
+        reais(valor.abs()),
+        'Status: $status',
+        'Data/hora: $dataHora',
+        'Pagador: $pagadorNome · CPF/CNPJ $pagadorDoc · $pagadorInst',
+        'Destinatário: $destinatarioNome · CPF/CNPJ $destinatarioDoc · $destinatarioInst',
+        'Chave/código: $chave',
+        'ID da transação: $id',
+        'Versão de teste: nenhum dinheiro real se moveu.',
+      ].join('\n');
 }
 
 class Conta {
@@ -48,7 +112,8 @@ class Conta {
     'Cria teu cartão virtual pra comprar online.',
   ];
   final List<Movimento> movimentos = [
-    const Movimento('Saldo inicial', 'Galaxy Pay', 1000),
+    Movimento('Saldo inicial', 'Galaxy Pay', 1000,
+        pagadorNome: 'Galaxy Pay', destinatarioNome: 'Kleyson'),
   ];
 
   // Idempotência completa: chave gerada uma vez por intenção e reusada
@@ -74,44 +139,100 @@ class Conta {
     ultimoStatusIdempotencia = 'concluida';
   }
 
-  bool pixSimulado(double valor, {String? chaveIdempotencia}) {
+  String get _meuNome => nome.isEmpty ? 'Kleyson' : nome;
+  Movimento _mov(String titulo, String detalhe, double valor,
+          {required String categoria,
+          String chave = '—',
+          String? pagadorNome,
+          String? pagadorDoc,
+          String? pagadorInst,
+          String? destinatarioNome,
+          String? destinatarioDoc,
+          String? destinatarioInst}) =>
+      Movimento(titulo, detalhe, valor,
+          categoria: categoria,
+          chave: chave,
+          pagadorNome: pagadorNome ?? _meuNome,
+          pagadorDoc: pagadorDoc ?? mascararDoc(cpfTeste),
+          pagadorInst: pagadorInst ??
+              'Galaxy Pay (parceiro autorizado em preparação)',
+          destinatarioNome: destinatarioNome ?? _meuNome,
+          destinatarioDoc: destinatarioDoc ?? mascararDoc(cpfTeste),
+          destinatarioInst: destinatarioInst ??
+              'Galaxy Pay (parceiro autorizado em preparação)');
+
+  bool pixSimulado(double valor,
+      {String? chaveIdempotencia, String destino = '', bool transferencia = false}) {
     if (valor <= 0 || valor > saldoSimulado) return false;
     if (!_chaveNova(chaveIdempotencia, valor)) return false;
     saldoSimulado -= valor;
     movimentos.insert(
-        0, Movimento('Pix enviado', 'Pix', -valor, categoria: 'Pix'));
+        0,
+        _mov(transferencia ? 'Transferência enviada' : 'Pix enviado',
+            transferencia ? 'Transferência' : 'Pix', -valor,
+            categoria: 'Pix',
+            chave: mascararChave(destino),
+            destinatarioNome: transferencia && destino.isNotEmpty
+                ? destino
+                : 'Destinatário da chave Pix',
+            destinatarioDoc: mascararDoc(destino),
+            destinatarioInst:
+                'Instituição do destinatário (confirmada na chave)'));
     _concluirChave(chaveIdempotencia, valor);
     return true;
   }
 
-  bool pagarBoletoSimulado(double valor, {String? chaveIdempotencia}) {
+  bool pagarBoletoSimulado(double valor, {String? chaveIdempotencia, String codigo = ''}) {
     if (valor <= 0 || valor > saldoSimulado) return false;
     if (!_chaveNova(chaveIdempotencia, valor)) return false;
     saldoSimulado -= valor;
+    final cod = codigo.replaceAll(RegExp(r'\D'), '');
     movimentos.insert(
-        0, Movimento('Boleto pago', 'Boleto', -valor, categoria: 'Boleto'));
+        0,
+        _mov('Boleto pago', 'Boleto', -valor,
+            categoria: 'Boleto',
+            chave: cod.length > 12
+                ? '${cod.substring(0, 6)}…${cod.substring(cod.length - 6)}'
+                : mascararChave(codigo),
+            destinatarioNome: 'Beneficiário do boleto',
+            destinatarioDoc: mascararDoc(''),
+            destinatarioInst:
+                'Banco / instituição recebedora do boleto'));
     _concluirChave(chaveIdempotencia, valor);
     return true;
   }
 
-  bool cobrarQrSimulado(double valor) {
+  bool cobrarQrSimulado(double valor, {bool deposito = false}) {
     if (valor <= 0) return false;
     saldoSimulado += valor;
     movimentos.insert(
         0,
-        Movimento('Recebimento QR com gorjeta', 'QR com gorjeta', valor,
-            categoria: 'Pix'));
+        _mov(
+            deposito ? 'Depósito recebido' : 'Recebimento QR com gorjeta',
+            deposito ? 'Depósito via Pix' : 'QR com gorjeta',
+            valor,
+            categoria: 'Pix',
+            chave: deposito ? 'Pix pra tua chave Galaxy' : 'QR Galaxy Pay',
+            pagadorNome: deposito ? _meuNome : 'Cliente pagador do QR',
+            pagadorDoc: mascararDoc(deposito ? cpfTeste : ''),
+            pagadorInst: deposito
+                ? 'Instituição de origem do Pix'
+                : 'Instituição do pagador'));
     return true;
   }
 
-  bool recargaSimulada(double valor, {String? chaveIdempotencia}) {
+  bool recargaSimulada(double valor, {String? chaveIdempotencia, String numero = '', String operadora = 'Operadora'}) {
     if (valor <= 0 || valor > saldoSimulado) return false;
     if (!_chaveNova(chaveIdempotencia, valor)) return false;
     saldoSimulado -= valor;
     movimentos.insert(
         0,
-        Movimento('Recarga de celular', 'Recarga de telefone', -valor,
-            categoria: 'Recarga'));
+        _mov('Recarga de celular', 'Recarga de telefone', -valor,
+            categoria: 'Recarga',
+            chave: mascararChave(numero),
+            destinatarioNome: 'Telefone ${mascararChave(numero)}',
+            destinatarioDoc: mascararDoc(''),
+            destinatarioInst: operadora));
     notificacoes.insert(0, 'Recarga de ${reais(valor)} confirmada.');
     _concluirChave(chaveIdempotencia, valor);
     return true;
@@ -123,8 +244,10 @@ class Conta {
     cofrinho += valor;
     movimentos.insert(
         0,
-        Movimento('Guardado no cofrinho', 'Cofrinho Galaxy', -valor,
-            categoria: 'Cofrinho'));
+        _mov('Guardado no cofrinho', 'Cofrinho Galaxy', -valor,
+            categoria: 'Cofrinho',
+            chave: 'Cofrinho Galaxy',
+            destinatarioNome: 'Cofrinho Galaxy de $_meuNome'));
     return true;
   }
 
@@ -134,8 +257,10 @@ class Conta {
     saldoSimulado += valor;
     movimentos.insert(
         0,
-        Movimento('Retirado do cofrinho', 'Cofrinho Galaxy', valor,
-            categoria: 'Cofrinho'));
+        _mov('Retirado do cofrinho', 'Cofrinho Galaxy', valor,
+            categoria: 'Cofrinho',
+            chave: 'Cofrinho Galaxy',
+            pagadorNome: 'Cofrinho Galaxy de $_meuNome'));
     return true;
   }
 
@@ -147,8 +272,12 @@ class Conta {
     saldoSimulado -= valor;
     movimentos.insert(
         0,
-        Movimento('Compra no cartão virtual', loja, -valor,
-            categoria: 'Cartão'));
+        _mov('Compra no cartão virtual', loja, -valor,
+            categoria: 'Cartão',
+            chave: 'Cartão virtual •••• 6180',
+            destinatarioNome: loja,
+            destinatarioDoc: mascararDoc(''),
+            destinatarioInst: 'Instituição do estabelecimento'));
     return true;
   }
 
