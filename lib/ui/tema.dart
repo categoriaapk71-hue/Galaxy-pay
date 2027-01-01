@@ -5,13 +5,13 @@
 import 'package:flutter/material.dart';
 
 abstract final class CoresGalaxy {
-  static const fundoEscuro = Color(0xFF05060F);
-  static const superficie = Color(0xFF0A0D24);
-  static const superficie2 = Color(0xFF11163A);
-  static const ciano = Color(0xFF38E1FF);
-  static const dourado = Color(0xFFFFC24B);
-  static const texto = Color(0xFFEEF0FF);
-  static const suave = Color(0xFFA7ADD6);
+  static const fundoEscuro = Color(0xFF04081A);
+  static const superficie = Color(0xFF0B1533);
+  static const superficie2 = Color(0xFF101D45);
+  static const ciano = Color(0xFF22D3EE);
+  static const dourado = Color(0xFFF5C451);
+  static const texto = Color(0xFFEEF7FF);
+  static const suave = Color(0xFFA7BCD6);
   static const erro = Color(0xFFFB7185);
   static const lilas = Color(0xFFE4E8FB);
   static const tinta = Color(0xFF141A33);
@@ -19,7 +19,7 @@ abstract final class CoresGalaxy {
   static const azul = Color(0xFF2F5CFF);
   static const azul2 = Color(0xFF0E9BC4);
   static const accent = Color(0xFF4F7CFF);
-  static const verde = Color(0xFF2EE6A8);
+  static const verde = Color(0xFF34D399);
   static const verdeEscuro = Color(0xFF059669);
   static const ambar = Color(0xFFD97706);
   static const muted2 = Color(0xFF7E86B8);
@@ -87,8 +87,8 @@ ThemeData temaGalaxyEscuro() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: CoresGalaxy.azul,
-        foregroundColor: Colors.white,
+        backgroundColor: CoresGalaxy.dourado,
+        foregroundColor: const Color(0xFF241A02),
         minimumSize: const Size.fromHeight(56),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         textStyle: const TextStyle(

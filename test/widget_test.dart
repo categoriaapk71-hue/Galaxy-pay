@@ -36,7 +36,7 @@ void main() {
     expect(cpfValido('111.111.111-11'), isFalse);
     expect(cpfValido('123'), isFalse);
   });
-  testWidgets('abre como cliente na abertura de conta etapa 1 de 7',
+  testWidgets('abre como cliente na abertura de conta etapa 1 de 8',
       (tester) async {
     tester.view.physicalSize = const Size(1080, 3200);
     tester.view.devicePixelRatio = 1.0;
@@ -44,7 +44,7 @@ void main() {
     await tester.pumpWidget(const GalaxyPayApp());
     await tester.pumpAndSettle();
     expect(find.textContaining('Teu dinheiro'), findsOneWidget);
-    expect(find.textContaining('Etapa 1 de 7'), findsOneWidget);
+    expect(find.textContaining('Etapa 1 de 8'), findsOneWidget);
     expect(find.text('Gerar CPF de teste'), findsOneWidget);
     expect(find.text('Criar conta grátis'), findsOneWidget);
     expect(find.text('Já tenho conta'), findsOneWidget);
@@ -98,7 +98,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continuar'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Etapa 2 de 7'), findsOneWidget);
+    expect(find.textContaining('Etapa 2 de 8'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   test('EnderecoCep fromJson monta resumo e tolera campo faltando', () {

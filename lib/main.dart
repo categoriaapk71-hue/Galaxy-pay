@@ -594,6 +594,10 @@ class _CadastroPageState extends State<CadastroPage> {
   bool codigosEnviados = false;
   String renda = '';
   bool aceiteTermos = false;
+  // Verificação de documentos SIMULADA: nenhum documento/selfie real é coletado.
+  bool docFrente = false;
+  bool docVerso = false;
+  bool docSelfie = false;
   bool analisando = false;
   bool aprovada = false;
   int analisePasso = 0;
@@ -608,6 +612,7 @@ class _CadastroPageState extends State<CadastroPage> {
     'Crie sua senha',
     'Onde você mora?',
     'Seu perfil',
+    'Verificação de documentos',
     'Cartão e resumo',
     'Análise da conta',
   ];
@@ -617,6 +622,7 @@ class _CadastroPageState extends State<CadastroPage> {
     'Cria uma senha só pra esta versão. Não compartilha com ninguém.',
     'Digite o CEP e o endereço preenche sozinho. Só falta número e complemento.',
     'Conta pra gente como você trabalha e quanto ganha por mês.',
+    'Na conta real, a análise é com parceiro autorizado. Aqui é simulação: nenhum documento de verdade é coletado.',
     'Escolhe o estilo do cartão, confere tudo e envia pra análise.',
     'A gente confere teus dados e te avisa em poucos instantes.',
   ];
@@ -791,13 +797,20 @@ class _CadastroPageState extends State<CadastroPage> {
       }
       setState(() => etapa = 5);
     } else if (etapa == 5) {
+      if (!(docFrente && docVerso && docSelfie)) {
+        setState(() => erro =
+            'Falta concluir a verificação: frente, verso e selfie.');
+        return;
+      }
+      setState(() => etapa = 6);
+    } else if (etapa == 6) {
       if (!aceiteTermos) {
         setState(
             () => erro = 'Pra enviar pra análise, aceita os termos da conta.');
         return;
       }
       iniciarAnalise();
-    } else if (etapa == 6) {
+    } else if (etapa == 7) {
       if (!aprovada) return;
       conta.nome = nome.text.trim();
       conta.usuario = usuario.text.trim();
@@ -824,7 +837,7 @@ class _CadastroPageState extends State<CadastroPage> {
         '$enderecoBuscado, nº ${numero.text.trim()} ${complemento.text.trim()}'
             .trim();
     setState(() {
-      etapa = 6;
+      etapa = 7;
       analisando = true;
       aprovada = false;
       analisePasso = 0;
@@ -843,7 +856,7 @@ class _CadastroPageState extends State<CadastroPage> {
   }
 
   void voltar() {
-    if (etapa == 6) return;
+    if (etapa == 7) return;
     if (etapa > 0) {
       setState(() {
         etapa--;
@@ -970,7 +983,7 @@ class _CadastroPageState extends State<CadastroPage> {
                         _progresso(),
                         const SizedBox(height: 8),
                         Text(
-                          'Etapa ${etapa + 1} de 7 — ${titulos[etapa]}',
+                          'Etapa ${etapa + 1} de 8 — ${titulos[etapa]}',
                           style: const TextStyle(
                               color: tinta,
                               fontWeight: FontWeight.w800,
@@ -1442,6 +1455,34 @@ class _CadastroPageState extends State<CadastroPage> {
                           ),
                         ],
                         if (etapa == 5) ...[
+                          for (final item in [
+                            ('Frente do documento', Icons.badge_outlined, docFrente),
+                            ('Verso do documento', Icons.badge_outlined, docVerso),
+                            ('Selfie pra confirmar que é você',
+                                Icons.face_outlined, docSelfie),
+                          ]) ...[
+                            OutlinedButton.icon(
+                              onPressed: () => setState(() {
+                                if (item.$1.startsWith('Frente')) docFrente = true;
+                                if (item.$1.startsWith('Verso')) docVerso = true;
+                                if (item.$1.startsWith('Selfie')) docSelfie = true;
+                                erro = null;
+                              }),
+                              icon: Icon(item.$3
+                                  ? Icons.check_circle
+                                  : item.$2),
+                              label: Text(item.$3
+                                  ? '${item.$1} — enviado'
+                                  : item.$1),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          const Text(
+                            'Simulação: tocar marca como enviado. Nenhuma foto, documento ou selfie sai do celular.',
+                            style: TextStyle(color: suaveClaro, height: 1.4),
+                          ),
+                        ],
+                        if (etapa == 6) ...[
                           for (final estilo in [
                             'Nebulosa',
                             'Eclipse',
@@ -1500,6 +1541,8 @@ class _CadastroPageState extends State<CadastroPage> {
                                           : celular.text),
                                   _linhaResumo(Icons.payments_outlined,
                                       renda.isEmpty ? '—' : renda),
+                                  _linhaResumo(Icons.verified_user_outlined,
+                                      'Documentos verificados (simulação)'),
                                   _linhaResumo(Icons.credit_card_outlined,
                                       'Cartão ${conta.estiloCartao} pré-pago, sem anuidade'),
                                 ]),
@@ -1547,7 +1590,7 @@ class _CadastroPageState extends State<CadastroPage> {
                             ),
                           ]),
                         ],
-                        if (etapa == 6) ...[
+                        if (etapa == 7) ...[
                           Container(
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
@@ -1632,17 +1675,17 @@ class _CadastroPageState extends State<CadastroPage> {
                         ],
                         const SizedBox(height: 24),
                         _botaoGradiente(
-                            etapa == 5
+                            etapa == 6
                                 ? 'Enviar pra análise'
-                                : etapa == 6
+                                : etapa == 7
                                     ? (aprovada
                                         ? 'Entrar na minha conta'
                                         : 'Analisando…')
                                     : 'Continuar',
-                            (buscando || (etapa == 6 && !aprovada))
+                            (buscando || (etapa == 7 && !aprovada))
                                 ? null
                                 : continuar),
-                        if (etapa > 0 && etapa < 6) ...[
+                        if (etapa > 0 && etapa < 7) ...[
                           const SizedBox(height: 8),
                           TextButton(
                             onPressed: voltar,
@@ -1896,23 +1939,23 @@ class _CadastroPageState extends State<CadastroPage> {
       );
 
   Widget _progresso() => Semantics(
-        label: 'Progresso da abertura de conta, etapa ${etapa + 1} de 7',
+        label: 'Progresso da abertura de conta, etapa ${etapa + 1} de 8',
         child: Row(children: [
-          for (var i = 0; i < 7; i++) ...[
+          for (var i = 0; i < 8; i++) ...[
             Expanded(
               child: Container(
                 height: 6,
                 decoration: BoxDecoration(
                   gradient: i <= etapa
                       ? const LinearGradient(
-                          colors: [Color(0xFFFFC24B), Color(0xFF38E1FF)])
+                          colors: [Color(0xFFF5C451), Color(0xFF22D3EE)])
                       : null,
                   color: i <= etapa ? null : const Color(0xFFC9D2F2),
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
             ),
-            if (i < 6) const SizedBox(width: 6),
+            if (i < 7) const SizedBox(width: 6),
           ],
         ]),
       );
