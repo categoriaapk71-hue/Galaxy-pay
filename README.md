@@ -106,3 +106,5 @@ gradle :app:assembleDebug
   Nada conectado a dinheiro real.
 
 <!-- ci -->
+
+<!-- ci rerun -->
