@@ -54,14 +54,14 @@ ThemeData temaGalaxyEscuro() {
           displayColor: CoresGalaxy.texto,
         )
         .copyWith(
-          displayLarge: base.textTheme.displayLarge
-              ?.copyWith(fontFamily: fonteTitulo, fontFamilyFallback: fontesFallback),
-          headlineLarge: base.textTheme.headlineLarge
-              ?.copyWith(fontFamily: fonteTitulo, fontFamilyFallback: fontesFallback),
-          headlineMedium: base.textTheme.headlineMedium
-              ?.copyWith(fontFamily: fonteTitulo, fontFamilyFallback: fontesFallback),
-          titleLarge: base.textTheme.titleLarge
-              ?.copyWith(fontFamily: fonteTitulo, fontFamilyFallback: fontesFallback),
+          displayLarge: base.textTheme.displayLarge?.copyWith(
+              fontFamily: fonteTitulo, fontFamilyFallback: fontesFallback),
+          headlineLarge: base.textTheme.headlineLarge?.copyWith(
+              fontFamily: fonteTitulo, fontFamilyFallback: fontesFallback),
+          headlineMedium: base.textTheme.headlineMedium?.copyWith(
+              fontFamily: fonteTitulo, fontFamilyFallback: fontesFallback),
+          titleLarge: base.textTheme.titleLarge?.copyWith(
+              fontFamily: fonteTitulo, fontFamilyFallback: fontesFallback),
         ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -87,8 +87,15 @@ ThemeData temaGalaxyEscuro() {
           borderRadius: BorderRadius.circular(18),
           borderSide: const BorderSide(color: CoresGalaxy.erro, width: 2)),
     ),
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: GalaxyPageTransitionsBuilder(),
+      TargetPlatform.iOS: GalaxyPageTransitionsBuilder(),
+    }),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        elevation: 3,
+        shadowColor: const Color(0x66F5C451),
+        overlayColor: const Color(0x2EFFFFFF),
         backgroundColor: CoresGalaxy.dourado,
         foregroundColor: const Color(0xFF241A02),
         minimumSize: const Size.fromHeight(56),
@@ -102,6 +109,7 @@ ThemeData temaGalaxyEscuro() {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        overlayColor: const Color(0x2622D3EE),
         foregroundColor: CoresGalaxy.ciano,
         minimumSize: const Size.fromHeight(56),
         side: const BorderSide(color: CoresGalaxy.ciano),
@@ -128,8 +136,6 @@ ThemeData temaGalaxyEscuro() {
 // num lugar só. Identidade própria: espaço profundo, ciano e
 // dourado — nunca roxo nem marca de outro banco.
 
-
-
 abstract final class GalaxyTheme {
   static const cianoPrincipal = CoresGalaxy.ciano;
   static const douradoPrincipal = CoresGalaxy.dourado;
@@ -155,6 +161,14 @@ abstract final class GalaxyTheme {
         color: cor ?? superficie,
         borderRadius: BorderRadius.circular(raio),
         border: Border.all(color: borda),
+        // Sombra em camadas: contato curta + ambiente azulada,
+        // pra card parecer flutuar sobre o fundo espacial.
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 4)),
+          BoxShadow(
+              color: Color(0x1F22D3EE), blurRadius: 26, offset: Offset(0, 12)),
+        ],
       );
 }
 
@@ -164,26 +178,59 @@ abstract final class GalaxyTheme {
 
 const duracaoTransicao = Duration(milliseconds: 260);
 
+/// Transição Galaxy compartilhada: entrada com fade + deslize +
+/// escala curta, e a tela de trás recua de leve (parallax) quando
+/// outra abre por cima. Só transform/opacity: leve no Moto E13.
+Widget _transicaoGalaxy(BuildContext context, Animation<double> animacao,
+    Animation<double> secundaria, Widget filho) {
+  if (MediaQuery.of(context).disableAnimations) return filho;
+  final entrada = CurvedAnimation(parent: animacao, curve: Curves.easeOutCubic);
+  final recuo = CurvedAnimation(parent: secundaria, curve: Curves.easeOutCubic);
+  return FadeTransition(
+    opacity: entrada,
+    child: SlideTransition(
+      position:
+          Tween<Offset>(begin: const Offset(0.045, 0.012), end: Offset.zero)
+              .animate(entrada),
+      child: ScaleTransition(
+        scale: Tween<double>(begin: 0.985, end: 1).animate(entrada),
+        child: SlideTransition(
+          // Tela anterior desliza pra esquerda e escurece um pouco.
+          position:
+              Tween<Offset>(begin: Offset.zero, end: const Offset(-0.035, 0))
+                  .animate(recuo),
+          child: FadeTransition(
+            opacity: Tween<double>(begin: 1, end: 0.72).animate(recuo),
+            child: filho,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Aplica a transição Galaxy também nas rotas Material comuns
+/// (MaterialPageRoute), sem precisar trocar cada chamada.
+class GalaxyPageTransitionsBuilder extends PageTransitionsBuilder {
+  const GalaxyPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+          PageRoute<T> route,
+          BuildContext context,
+          Animation<double> animation,
+          Animation<double> secondaryAnimation,
+          Widget child) =>
+      _transicaoGalaxy(context, animation, secondaryAnimation, child);
+}
+
 Route<T> rotaAnimada<T>(Widget pagina, {RouteSettings? settings}) =>
     PageRouteBuilder<T>(
       settings: settings,
       transitionDuration: duracaoTransicao,
       reverseTransitionDuration: duracaoTransicao,
       pageBuilder: (_, __, ___) => pagina,
-      transitionsBuilder: (context, animacao, _, filho) {
-        if (MediaQuery.of(context).disableAnimations) return filho;
-        final curva =
-            CurvedAnimation(parent: animacao, curve: Curves.easeOutCubic);
-        return FadeTransition(
-          opacity: curva,
-          child: SlideTransition(
-            position:
-                Tween<Offset>(begin: const Offset(0.04, 0), end: Offset.zero)
-                    .animate(curva),
-            child: filho,
-          ),
-        );
-      },
+      transitionsBuilder: _transicaoGalaxy,
     );
 
 /// Troca de etapa/aba: fade + slide curto, ou corte seco se reduced motion.
@@ -195,10 +242,14 @@ Widget transicaoSuave(BuildContext context, Widget filho, Key chave) {
     switchOutCurve: Curves.easeInCubic,
     transitionBuilder: (filho, animacao) => FadeTransition(
       opacity: animacao,
-      child: SlideTransition(
-        position: Tween<Offset>(begin: const Offset(0.03, 0), end: Offset.zero)
-            .animate(animacao),
-        child: filho,
+      child: ScaleTransition(
+        scale: Tween<double>(begin: 0.99, end: 1).animate(animacao),
+        child: SlideTransition(
+          position:
+              Tween<Offset>(begin: const Offset(0.03, 0), end: Offset.zero)
+                  .animate(animacao),
+          child: filho,
+        ),
       ),
     ),
     child: KeyedSubtree(key: chave, child: filho),

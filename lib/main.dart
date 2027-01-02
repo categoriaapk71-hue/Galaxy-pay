@@ -1273,17 +1273,14 @@ class _CadastroPageState extends State<CadastroPage> {
                           ),
                           const SizedBox(height: 16),
                           if (buscando)
-                            const Row(children: [
-                              SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 3, color: azulBotao)),
-                              SizedBox(width: 12),
-                              Expanded(
-                                  child: Text('Buscando endereço…',
-                                      style: TextStyle(color: suaveClaro))),
-                            ])
+                            const Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Buscando endereço…',
+                                      style: TextStyle(color: suaveClaro)),
+                                  SizedBox(height: 10),
+                                  SkeletonGalaxy(linhas: 2, altura: 14),
+                                ])
                           else if (enderecoBuscado.isEmpty)
                             OutlinedButton.icon(
                               onPressed: buscarCep,
@@ -2117,6 +2114,32 @@ class _CepFormatter extends TextInputFormatter {
   }
 }
 
+/// Linhas de contato do chip do cartão (pintura barata, estática).
+class _ChipCartaoGalaxy extends CustomPainter {
+  const _ChipCartaoGalaxy();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tinta = Paint()
+      ..color = const Color(0x66000000)
+      ..strokeWidth = 1.1
+      ..style = PaintingStyle.stroke;
+    canvas.drawLine(
+        Offset(0, size.height / 2), Offset(size.width, size.height / 2), tinta);
+    canvas.drawLine(
+        Offset(size.width / 2, 0), Offset(size.width / 2, size.height), tinta);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTWH(size.width * 0.3, size.height * 0.28,
+                size.width * 0.4, size.height * 0.44),
+            const Radius.circular(3)),
+        tinta);
+  }
+
+  @override
+  bool shouldRepaint(_ChipCartaoGalaxy old) => false;
+}
+
 class _CartaoVisual extends StatelessWidget {
   const _CartaoVisual(
       {required this.estilo,
@@ -2160,6 +2183,12 @@ class _CartaoVisual extends StatelessWidget {
         border: Border.all(
             color: selecionado ? dourado : CoresGalaxy.borda,
             width: selecionado ? 2.5 : 1),
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x73000000), blurRadius: 16, offset: Offset(0, 8)),
+          BoxShadow(
+              color: Color(0x2A22D3EE), blurRadius: 34, offset: Offset(0, 18)),
+        ],
       ),
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2177,7 +2206,47 @@ class _CartaoVisual extends StatelessWidget {
                 const Icon(Icons.check_circle, color: dourado, size: 24),
               if (bloqueado) const Icon(Icons.lock, color: erroCor, size: 24),
             ]),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
+            Row(children: [
+              // Chip dourado com contatos, igual cartão físico.
+              Container(
+                width: 42,
+                height: 31,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(7),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color(0xFFFFE29A),
+                      Color(0xFFF5C451),
+                      Color(0xFFB8860B)
+                    ],
+                  ),
+                  border: Border.all(color: const Color(0x66000000)),
+                ),
+                child: const CustomPaint(painter: _ChipCartaoGalaxy()),
+              ),
+              const SizedBox(width: 12),
+              const Icon(Icons.contactless_outlined,
+                  color: Color(0xCCEEF7FF), size: 26),
+              const Spacer(),
+              // Anéis de órbita discretos no canto do cartão.
+              Transform.rotate(
+                angle: -0.32,
+                child: Container(
+                  width: 86,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    borderRadius:
+                        const BorderRadius.all(Radius.elliptical(43, 17)),
+                    border:
+                        Border.all(color: const Color(0x5522D3EE), width: 1.4),
+                  ),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 14),
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Expanded(
                   child: Column(
@@ -2266,9 +2335,17 @@ class _ShellPageState extends State<ShellPage> {
               duration: MediaQuery.of(context).disableAnimations
                   ? Duration.zero
                   : duracaoTransicao,
-              child: IgnorePointer(
-                ignoring: i != aba,
-                child: ExcludeSemantics(excluding: i != aba, child: paginas[i]),
+              child: AnimatedScale(
+                scale: i == aba ? 1 : 0.992,
+                duration: MediaQuery.of(context).disableAnimations
+                    ? Duration.zero
+                    : duracaoTransicao,
+                curve: Curves.easeOutCubic,
+                child: IgnorePointer(
+                  ignoring: i != aba,
+                  child:
+                      ExcludeSemantics(excluding: i != aba, child: paginas[i]),
+                ),
               ),
             ),
         ]),
@@ -2310,9 +2387,12 @@ class _InicioTabState extends State<InicioTab> {
   // Estado reativo da home (HomeViewModel): saldo visível/oculto,
   // conta e movimentações; a tela só observa e redesenha.
   final _vm = HomeViewModel(conta);
+  // Rolagem da home alimenta o parallax do fundo espacial.
+  final _rolagemHome = ScrollController();
 
   @override
   void dispose() {
+    _rolagemHome.dispose();
     _vm.dispose();
     super.dispose();
   }
@@ -2333,8 +2413,11 @@ class _InicioTabState extends State<InicioTab> {
   Widget _home(BuildContext context) {
     final account = _vm.account;
     return Stack(children: [
-      const Positioned.fill(child: FundoEspacialGalaxy()),
+      Positioned.fill(child: FundoEspacialGalaxy(rolagem: _rolagemHome)),
       ListView(
+        controller: _rolagemHome,
+        physics: const BouncingScrollPhysics(),
+        cacheExtent: 320,
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 96),
         children: [
           // Cabeçalho espacial reutilizável: avatar, olho, ajuda,
@@ -2342,13 +2425,13 @@ class _InicioTabState extends State<InicioTab> {
           Entrada3DGalaxy(
             ordem: 0,
             child: TopHeaderGalaxy(
-            nome: account.nome,
-            saldoVisivel: _vm.isBalanceVisible,
-            aoAlternarSaldo: _vm.toggleBalanceVisibility,
-            aoAjuda: () => widget.irPara(3),
-            aoConvidar: () => _acaoSimulada(context, 'Indicar'),
-            aoAvisos: () => abrirNotificacoes(context),
-            aoPerfil: _opcoes,
+              nome: account.nome,
+              saldoVisivel: _vm.isBalanceVisible,
+              aoAlternarSaldo: _vm.toggleBalanceVisibility,
+              aoAjuda: () => widget.irPara(3),
+              aoConvidar: () => _acaoSimulada(context, 'Indicar'),
+              aoAvisos: () => abrirNotificacoes(context),
+              aoPerfil: _opcoes,
             ),
           ),
           const SizedBox(height: 24),
@@ -2369,20 +2452,20 @@ class _InicioTabState extends State<InicioTab> {
             ordem: 2,
             intensidade: 0.7,
             child: ActionCarouselGalaxy(
-            atalhos: _vm.shortcuts,
-            aoTocar: (a) => switch (a.id) {
-              'pix' => _acaoSimulada(context, 'Pix'),
-              'pagar' => _acaoSimulada(context, 'Pagar boleto'),
-              'transferir' => _acaoSimulada(context, 'Transferir'),
-              'depositar' => _acaoSimulada(context, 'Depositar'),
-              'recarga' => _acaoSimulada(context, 'Recarga telefone'),
-              'boleto' => _acaoSimulada(context, 'Pagar boleto'),
-              'cofrinho' => _cofrinho(),
-              'cobrar_qr' => _acaoSimulada(context, 'Cobrar QR'),
-              'indicar' => _acaoSimulada(context, 'Indicar'),
-              'seguranca' => _opcoes(),
-              _ => widget.irPara(3),
-            },
+              atalhos: _vm.shortcuts,
+              aoTocar: (a) => switch (a.id) {
+                'pix' => _acaoSimulada(context, 'Pix'),
+                'pagar' => _acaoSimulada(context, 'Pagar boleto'),
+                'transferir' => _acaoSimulada(context, 'Transferir'),
+                'depositar' => _acaoSimulada(context, 'Depositar'),
+                'recarga' => _acaoSimulada(context, 'Recarga telefone'),
+                'boleto' => _acaoSimulada(context, 'Pagar boleto'),
+                'cofrinho' => _cofrinho(),
+                'cobrar_qr' => _acaoSimulada(context, 'Cobrar QR'),
+                'indicar' => _acaoSimulada(context, 'Indicar'),
+                'seguranca' => _opcoes(),
+                _ => widget.irPara(3),
+              },
             ),
           ),
           const SizedBox(height: 16),
@@ -2520,9 +2603,23 @@ class _InicioTabState extends State<InicioTab> {
           margin: const EdgeInsets.only(right: 14),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-              color: superficie,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF101D45), superficie],
+              ),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: CoresGalaxy.borda)),
+              border: Border.all(color: CoresGalaxy.borda),
+              boxShadow: const [
+                BoxShadow(
+                    color: Color(0x55000000),
+                    blurRadius: 12,
+                    offset: Offset(0, 6)),
+                BoxShadow(
+                    color: Color(0x1A22D3EE),
+                    blurRadius: 26,
+                    offset: Offset(0, 14)),
+              ]),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(tag.toUpperCase(),
@@ -2541,7 +2638,8 @@ class _InicioTabState extends State<InicioTab> {
             const SizedBox(height: 6),
             Text(textoCard, style: const TextStyle(color: suave, height: 1.45)),
             const SizedBox(height: 14),
-            FilledButton(onPressed: onTap, child: Text(botao)),
+            PressGalaxy(
+                child: FilledButton(onPressed: onTap, child: Text(botao))),
           ]),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

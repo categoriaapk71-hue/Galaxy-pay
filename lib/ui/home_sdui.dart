@@ -9,6 +9,7 @@ import '../core/sdui.dart';
 import '../data/cache_local.dart';
 import '../data/conta.dart' show reais;
 import '../model/modelos_home.dart';
+import 'animacao_3d.dart';
 import 'tema.dart';
 
 class SecoesSduiHome extends StatelessWidget {
@@ -47,14 +48,17 @@ class _Secao extends StatelessWidget {
     final botoes = [
       for (final acao in secao.acoes)
         if (aoTocarAcao[acao.id] != null)
-          OutlinedButton(
-            onPressed: aoTocarAcao[acao.id],
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 44),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(RaioGalaxy.pilula)),
+          PressGalaxy(
+            raio: RaioGalaxy.pilula,
+            child: OutlinedButton(
+              onPressed: aoTocarAcao[acao.id],
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(RaioGalaxy.pilula)),
+              ),
+              child: Text(acao.rotulo),
             ),
-            child: Text(acao.rotulo),
           ),
     ];
     if (secao.tipo == 'atalhos') {
@@ -79,6 +83,12 @@ class _Secao extends StatelessWidget {
         color: CoresGalaxy.superficie,
         borderRadius: BorderRadius.circular(RaioGalaxy.card),
         border: Border.all(color: CoresGalaxy.borda),
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x55000000), blurRadius: 12, offset: Offset(0, 5)),
+          BoxShadow(
+              color: Color(0x1A22D3EE), blurRadius: 24, offset: Offset(0, 12)),
+        ],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(secao.titulo.toUpperCase(),
@@ -146,6 +156,12 @@ class TopHeaderGalaxy extends StatelessWidget {
         borderRadius: BorderRadius.circular(RaioGalaxy.hero),
         gradient: GalaxyTheme.gradienteCabecalho,
         border: Border.all(color: GalaxyTheme.borda),
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 6)),
+          BoxShadow(
+              color: Color(0x2A22D3EE), blurRadius: 34, offset: Offset(0, 16)),
+        ],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -155,14 +171,25 @@ class TopHeaderGalaxy extends StatelessWidget {
             child: InkWell(
               onTap: aoPerfil,
               customBorder: const CircleBorder(),
-              child: CircleAvatar(
-                radius: 24,
-                backgroundColor: GalaxyTheme.cianoPrincipal,
-                child: Text(primeiro.isEmpty ? 'G' : primeiro[0].toUpperCase(),
-                    style: const TextStyle(
-                        color: CoresGalaxy.tinta,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 20)),
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(colors: [
+                    GalaxyTheme.cianoPrincipal,
+                    GalaxyTheme.douradoPrincipal,
+                  ]),
+                ),
+                child: CircleAvatar(
+                  radius: 23,
+                  backgroundColor: GalaxyTheme.cianoPrincipal,
+                  child: Text(
+                      primeiro.isEmpty ? 'G' : primeiro[0].toUpperCase(),
+                      style: const TextStyle(
+                          color: CoresGalaxy.tinta,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 20)),
+                ),
               ),
             ),
           ),
@@ -253,14 +280,15 @@ class AccountSectionGalaxy extends StatelessWidget {
               fontSize: 12,
               fontWeight: FontWeight.bold)),
       const SizedBox(height: 4),
-      Semantics(
-        label: saldoVisivel ? 'Saldo da conta' : 'Saldo oculto',
-        child: Text(saldoVisivel ? reais(saldo) : 'R\$ ••••••',
-            style: const TextStyle(
-                fontSize: TipoGalaxy.saldo,
-                height: 1.1,
-                fontWeight: FontWeight.bold,
-                color: GalaxyTheme.texto)),
+      SaldoContagemGalaxy(
+        valor: saldo,
+        visivel: saldoVisivel,
+        formatar: reais,
+        estilo: const TextStyle(
+            fontSize: TipoGalaxy.saldo,
+            height: 1.1,
+            fontWeight: FontWeight.bold,
+            color: GalaxyTheme.texto),
       ),
     ]);
   }
@@ -287,38 +315,57 @@ class ActionCarouselGalaxy extends StatelessWidget {
         separatorBuilder: (_, __) => const SizedBox(width: 10),
         itemBuilder: (context, i) {
           final a = atalhos[i];
-          return Semantics(
-            button: true,
-            label: a.rotulo,
-            child: InkWell(
-              onTap: () => aoTocar(a),
-              borderRadius: BorderRadius.circular(36),
-              child: SizedBox(
-                width: 72,
-                child: Column(children: [
-                  Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                        color: GalaxyTheme.superficieAtalho,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: GalaxyTheme.borda)),
-                    child: Icon(a.icone,
-                        color: GalaxyTheme.cianoPrincipal, size: 28),
-                  ),
-                  const SizedBox(height: EspacoGalaxy.sm),
-                  SizedBox(
-                    height: 34,
-                    child: Text(a.rotulo,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: GalaxyTheme.texto,
-                            fontSize: 12.5,
-                            height: 1.25)),
-                  ),
-                ]),
+          return PressGalaxy(
+            raio: 36,
+            rotuloSemantico: a.rotulo,
+            onTap: () => aoTocar(a),
+            child: Semantics(
+              button: true,
+              label: a.rotulo,
+              child: InkWell(
+                onTap: () => aoTocar(a),
+                borderRadius: BorderRadius.circular(36),
+                child: SizedBox(
+                  width: 72,
+                  child: Column(children: [
+                    Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF16265A), Color(0xFF0B1533)],
+                          ),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: GalaxyTheme.borda),
+                          boxShadow: const [
+                            BoxShadow(
+                                color: Color(0x55000000),
+                                blurRadius: 8,
+                                offset: Offset(0, 4)),
+                            BoxShadow(
+                                color: Color(0x2222D3EE),
+                                blurRadius: 16,
+                                offset: Offset(0, 8)),
+                          ]),
+                      child: Icon(a.icone,
+                          color: GalaxyTheme.cianoPrincipal, size: 28),
+                    ),
+                    const SizedBox(height: EspacoGalaxy.sm),
+                    SizedBox(
+                      height: 34,
+                      child: Text(a.rotulo,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              color: GalaxyTheme.texto,
+                              fontSize: 12.5,
+                              height: 1.25)),
+                    ),
+                  ]),
+                ),
               ),
             ),
           );
@@ -337,16 +384,18 @@ class MyCardsBannerGalaxy extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      child: OutlinedButton.icon(
-        onPressed: aoTocar,
-        icon: const Icon(Icons.credit_card_outlined,
-            color: GalaxyTheme.cianoPrincipal),
-        label: const Align(
-            alignment: Alignment.centerLeft, child: Text('Meus cartões')),
-        style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(56),
-            alignment: Alignment.centerLeft,
-            shape: GalaxyTheme.formaCard()),
+      child: PressGalaxy(
+        child: OutlinedButton.icon(
+          onPressed: aoTocar,
+          icon: const Icon(Icons.credit_card_outlined,
+              color: GalaxyTheme.cianoPrincipal),
+          label: const Align(
+              alignment: Alignment.centerLeft, child: Text('Meus cartões')),
+          style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(56),
+              alignment: Alignment.centerLeft,
+              shape: GalaxyTheme.formaCard()),
+        ),
       ),
     );
   }
@@ -399,8 +448,19 @@ class PrepaidCardSectionGalaxy extends StatelessWidget {
         child: Column(children: [
           _linha('Fatura', 'Sem fatura — é pré-pago'),
           const SizedBox(height: 10),
-          _linha(
-              'Saldo pra gastar', saldoVisivel ? reais(saldo) : 'R\$ ••••••'),
+          Row(children: [
+            const Expanded(
+                child: Text('Saldo pra gastar',
+                    style: TextStyle(
+                        color: GalaxyTheme.textoSuave, fontSize: 15))),
+            SaldoContagemGalaxy(
+              valor: saldo,
+              visivel: saldoVisivel,
+              formatar: reais,
+              estilo: const TextStyle(
+                  color: GalaxyTheme.texto, fontWeight: FontWeight.w600),
+            ),
+          ]),
           const SizedBox(height: 10),
           _linha('Limite diário',
               saldoVisivel ? 'até ${reais(limiteDiario)}' : 'R\$ ••••••'),

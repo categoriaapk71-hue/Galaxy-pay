@@ -134,7 +134,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(4), '15/06/2015');
     await tester.enterText(find.byType(TextField).at(5), 'Galaxy123!');
     await tocar(tester, 'Salvar data de nascimento');
-    expect(find.textContaining('18 anos ou mais'), findsOneWidget);
+    expect(find.textContaining('precisa ter 18 anos ou mais'), findsOneWidget);
     await tester.enterText(find.byType(TextField).at(4), '15/06/2000');
     await tocar(tester, 'Salvar data de nascimento');
     expect(conta.dataNascimento, DateTime(2000, 6, 15));
