@@ -37,7 +37,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -88,9 +87,7 @@ fun HomeScreen(
     onOpenReceipt: (br.galaxypay.app.model.Transaction) -> Unit = {},
     onRefreshSdui: () -> Unit = {}
 ) {
-    PullToRefreshBox(
-        isRefreshing = state.sduiRefreshing,
-        onRefresh = onRefreshSdui,
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(EspacoProfundo)
@@ -135,6 +132,13 @@ fun HomeScreen(
                         text = state.sduiBannerText,
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextoSecundario
+                    )
+                    Text(
+                        text = if (state.sduiRefreshing) "Atualizando…" else "Atualizar novidades",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = CianoGalaxy,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable { onRefreshSdui() }
                     )
                     state.sduiAlert?.let { alert ->
                         Spacer(modifier = Modifier.height(8.dp))
