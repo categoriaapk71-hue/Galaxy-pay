@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone Galaxy Pay: planeta com anel orbital ciano e estrela
+     dourada sobre espaço profundo. Vetor: nítido em qualquer tela,
+     do Moto E13 ao topo de linha, sem arquivo pesado. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Anel orbital inclinado -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-18">
+        <path
+            android:pathData="M14,54 a40,15 0 1,0 80,0 a40,15 0 1,0 -80,0"
+            android:strokeColor="#22D3EE"
+            android:strokeWidth="4"
+            android:fillColor="#00000000" />
+    </group>
+    <!-- Planeta -->
+    <path
+        android:pathData="M54,34 a20,20 0 1,0 0.01,0 Z"
+        android:fillColor="#0E9BC4" />
+    <path
+        android:pathData="M42,44 a14,14 0 0,1 10,-9 a20,20 0 0,0 -4,24 a14,14 0 0,1 -6,-15 Z"
+        android:fillColor="#22D3EE" />
+    <!-- Estrela dourada -->
+    <path
+        android:pathData="M79,25 a4.5,4.5 0 1,0 0.01,0 Z"
+        android:fillColor="#F5C451" />
+    <path
+        android:pathData="M30,78 a2.5,2.5 0 1,0 0.01,0 Z"
+        android:fillColor="#EEF7FF" />
+</vector>

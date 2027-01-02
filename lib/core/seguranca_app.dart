@@ -22,9 +22,15 @@
 //   Nesta versão ela só avisa, nunca bloqueia o teste do Kleyson.
 // - FLAG_SECURE (MainActivity): ligado — impede print/gravação
 //   da tela e esconde o conteúdo nos aplicativos recentes.
-// - Biometria: PREPARADA e simulada, opcional antes da home
-//   (ConfigDesbloqueio). Não coleta digital/rosto nem trava o
-//   teste; a chamada real ao aparelho entra com o lançamento.
+// - Biometria: detecção REAL ligada (plugin lê BiometricManager:
+//   tem hardware? já cadastrou?). Prompt de desbloqueio ainda
+//   simulado/opcional; a chamada real entra com o lançamento.
+//   Não coleta digital/rosto nem trava o teste.
+// - NFC: detecção REAL ligada (NfcAdapter: tem? está ligado?),
+//   permissão/feature opcionais no manifesto. Pix por aproximação
+//   só com parceiro autorizado; sem NFC o app avisa, não promete.
+// - iOS: código Dart é o mesmo (SafeArea, fonte, gestos); pasta
+//   ios/ + Face ID/CoreNFC entram com conta Apple, sem fingir.
 // - Banco local seguro (Passo 5): cache home/saldo/extrato
 //   cifrado AES-256-GCM, chave gerada no aparelho e guardada no
 //   Android Keystore (MainActivity), nunca no código. Offline

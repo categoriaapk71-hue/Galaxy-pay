@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/capacidades_nativas.dart';
 import '../data/cache_local.dart';
 import '../data/conta.dart';
 import 'tema.dart';
@@ -165,6 +166,36 @@ class _PaginaPixModalidadesState extends State<PaginaPixModalidades> {
               const Text('Cinco jeitos de Pix, cada um pro seu momento.',
                   style: TextStyle(color: CoresGalaxy.suave, height: 1.45)),
               const SizedBox(height: 20),
+              // Detecção real deste aparelho: NFC/biometria lidos
+              // do sistema, sem promessa. Sem NFC, avisa na hora.
+              FutureBuilder<CapacidadesNativas>(
+                future: DetectorCapacidades.detectar(),
+                builder: (context, snap) {
+                  final cap = snap.data;
+                  return _cartao([
+                    const Row(children: [
+                      Icon(Icons.contactless_outlined,
+                          color: CoresGalaxy.ciano),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text('Neste aparelho',
+                            style: TextStyle(
+                                color: CoresGalaxy.texto,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 17)),
+                      ),
+                    ]),
+                    const SizedBox(height: 8),
+                    Text(
+                        cap == null
+                            ? 'Conferindo NFC e biometria do celular...'
+                            : '${cap.resumoNfc}\n\n${cap.resumoBiometria}',
+                        style: const TextStyle(
+                            color: CoresGalaxy.suave, height: 1.45)),
+                  ]);
+                },
+              ),
+              const SizedBox(height: 16),
               for (final (nome, quandoUsar, custo)
                   in PixModalidades.modalidades)
                 Container(

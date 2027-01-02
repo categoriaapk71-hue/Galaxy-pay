@@ -1,7 +1,7 @@
 name: galaxy_pay
 description: "Galaxy Pay - conta digital em desenvolvimento, com parceiro autorizado em preparação."
 publish_to: 'none'
-version: 1.0.20+32
+version: 1.0.21+33
 environment:
   sdk: ^3.5.4
 dependencies:

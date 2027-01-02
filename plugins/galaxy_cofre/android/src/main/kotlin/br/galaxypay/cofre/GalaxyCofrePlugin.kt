@@ -2,6 +2,10 @@ package br.galaxypay.cofre
 
 import android.app.Activity
 import android.content.Context
+import android.content.pm.PackageManager
+import android.hardware.biometrics.BiometricManager
+import android.nfc.NfcAdapter
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.view.WindowManager
@@ -37,10 +41,18 @@ class GalaxyCofrePlugin : FlutterPlugin, ActivityAware {
                     }
                     "ler" -> resultado.success(lerCifrado())
                     "apagar" -> { arquivoCofre().delete(); resultado.success(true) }
+                    // Detecção real de biometria/NFC do aparelho.
+                    // Só informa; prompt de desbloqueio e Pix por
+                    // aproximação entram com conta/parceiro de verdade.
+                    "capacidades" -> resultado.success(capacidades())
                     else -> resultado.notImplemented()
                 }
             } catch (e: Exception) {
-                arquivoCofre().delete()
+                // Só mexe no cache se o erro foi do cofre mesmo;
+                // erro de detecção nunca apaga dado guardado.
+                if (chamada.method in listOf("salvar", "ler", "apagar")) {
+                    arquivoCofre().delete()
+                }
                 if (chamada.method == "ler") resultado.success(null)
                 else resultado.error("cofre", e.message, null)
             }
@@ -61,6 +73,30 @@ class GalaxyCofrePlugin : FlutterPlugin, ActivityAware {
         activity.window.setFlags(
             WindowManager.LayoutParams.FLAG_SECURE,
             WindowManager.LayoutParams.FLAG_SECURE
+        )
+    }
+
+    /// Biometria e NFC reais deste aparelho, lidos do sistema.
+    private fun capacidades(): Map<String, Boolean> {
+        val pm = contexto.packageManager
+        val hardwareBio = pm.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT) ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                (pm.hasSystemFeature(PackageManager.FEATURE_FACE) ||
+                    pm.hasSystemFeature(PackageManager.FEATURE_IRIS)))
+        var cadastrada = false
+        // canAuthenticate(int) existe do Android 11 (API 30) pra cima.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val gerente = contexto.getSystemService(BiometricManager::class.java)
+            cadastrada = gerente?.canAuthenticate(
+                BiometricManager.Authenticators.BIOMETRIC_WEAK
+            ) == BiometricManager.BIOMETRIC_SUCCESS
+        }
+        val nfc = NfcAdapter.getDefaultAdapter(contexto)
+        return mapOf(
+            "biometriaHardware" to hardwareBio,
+            "biometriaCadastrada" to cadastrada,
+            "nfcHardware" to (nfc != null),
+            "nfcLigado" to (nfc?.isEnabled == true)
         )
     }
 

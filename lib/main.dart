@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'core/capacidade_aparelho.dart';
 import 'core/validacao.dart';
 import 'data/api_client.dart';
 import 'data/cache_local.dart';
@@ -36,9 +37,22 @@ const azulBotao = CoresGalaxy.azul;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Moto E13 (2 GB): cache de imagem pequeno, sem estourar memória.
-  PaintingBinding.instance.imageCache.maximumSize = 50;
-  PaintingBinding.instance.imageCache.maximumSizeBytes = 10 << 20;
+  // Cache de imagem pelo aparelho: pequeno no fraco (Moto E13,
+  // 2 GB), folgado no moderno. Detecta pela tela/sistema.
+  final (cacheQtd, cacheBytes) = CapacidadeGalaxy.inicial().cacheImagens;
+  PaintingBinding.instance.imageCache.maximumSize = cacheQtd;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = cacheBytes;
+  // Tela cheia moderna (edge-to-edge): fundo espacial atrás das
+  // barras do sistema, ícones claros. SafeArea das telas protege
+  // o conteúdo em qualquer aparelho (notch, furo, gestos).
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarContrastEnforced: false,
+  ));
   // Cache leve (CEP + estilo do cartão), sem senha/CPF. Não trava a abertura.
   await CacheLocal.instancia.carregar();
   if (CacheLocal.instancia.estiloCartao.isNotEmpty) {
@@ -72,7 +86,22 @@ class GalaxyPayApp extends StatelessWidget {
       title: 'Galaxy Pay',
       debugShowCheckedModeBanner: false,
       locale: const Locale('pt', 'BR'),
+      // Identidade oficial: espaço profundo escuro em todo
+      // aparelho. Tema claro pronto em temaGalaxyClaro() pra
+      // quando os tokens forem por tema (não ligar antes: tela
+      // ficaria misturada). Alto contraste do sistema é respeitado.
       theme: temaGalaxyEscuro(),
+      darkTheme: temaGalaxyEscuro(),
+      highContrastTheme: temaGalaxyAltoContraste(),
+      highContrastDarkTheme: temaGalaxyAltoContraste(),
+      themeMode: ThemeMode.dark,
+      // Rolagem com dedo, mouse, trackpad e caneta.
+      scrollBehavior: const RolagemGalaxy(),
+      // Responsivo global: tela grande centraliza/limita largura,
+      // fonte grande respeitada com teto seguro, capacidade do
+      // aparelho publicada pra animações adaptativas.
+      builder: (context, child) =>
+          CascaResponsivaGalaxy(child: child ?? const SizedBox.shrink()),
       initialRoute: Rotas.cadastro,
       onGenerateRoute: (settings) {
         final pagina = switch (settings.name) {

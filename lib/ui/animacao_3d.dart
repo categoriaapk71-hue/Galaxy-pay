@@ -10,6 +10,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/capacidade_aparelho.dart';
+
 class Entrada3DGalaxy extends StatefulWidget {
   const Entrada3DGalaxy({
     super.key,
@@ -44,10 +46,20 @@ class _Entrada3DGalaxyState extends State<Entrada3DGalaxy>
       duration: const Duration(milliseconds: 520),
     );
     _progresso = CurvedAnimation(parent: _controle, curve: Curves.easeOutCubic);
-    // Escada curta: cada bloco espera um pouco mais que o anterior,
-    // sem deixar a tela lenta pra usar.
-    // 520ms + até 5×60ms de escada = tudo assentado em <1s.
-    final atraso = Duration(milliseconds: 60 * widget.ordem.clamp(0, 5));
+  }
+
+  bool _agendado = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_agendado) return;
+    _agendado = true;
+    // Escada curta por aparelho: 120 Hz entra mais rápido e com
+    // mais quadros; fraco mantém o ritmo leve de sempre.
+    // 520ms + até 5 escadas = tudo assentado em <1s.
+    final escada = context.capacidade.escadaEntrada;
+    final atraso = escada * widget.ordem.clamp(0, 5);
     _atrasoTimer = Timer(atraso, () {
       if (mounted) _controle.forward();
     });
@@ -99,10 +111,13 @@ class FundoEspacialGalaxy extends StatelessWidget {
   /// Controller da lista da home; sem ele o fundo é estático.
   final ScrollController? rolagem;
 
-  Widget _camadas(double deslocamento) {
+  Widget _camadas(double deslocamento, CapacidadeGalaxy capacidade) {
     // Parallax contido: fundo anda fração da rolagem, sem enjoar.
-    final longe = (deslocamento * 0.045).clamp(0.0, 42.0);
-    final perto = (deslocamento * 0.10).clamp(0.0, 84.0);
+    // Aparelho moderno: mais profundidade; fraco: o leve de sempre.
+    final forca = capacidade.forcaParallax;
+    final longe = (deslocamento * 0.045 * forca).clamp(0.0, 42.0 * forca);
+    final perto = (deslocamento * 0.10 * forca).clamp(0.0, 84.0 * forca);
+    final (estrelasLonge, estrelasPerto) = capacidade.estrelasFundo;
     return Stack(fit: StackFit.expand, children: [
       Transform.translate(
         offset: Offset(0, -longe),
@@ -133,16 +148,22 @@ class FundoEspacialGalaxy extends StatelessWidget {
       // Estrelas longe: menores e mais lentas.
       Transform.translate(
         offset: Offset(0, -longe),
-        child: const CustomPaint(
+        child: CustomPaint(
             painter: _EstrelasGalaxy(
-                semente: 7, total: 46, raioMax: 1.15, opacidade: 0.5)),
+                semente: 7,
+                total: estrelasLonge,
+                raioMax: 1.15,
+                opacidade: 0.5)),
       ),
       // Estrelas perto: poucas, maiores e mais rápidas = profundidade.
       Transform.translate(
         offset: Offset(0, -perto),
-        child: const CustomPaint(
+        child: CustomPaint(
             painter: _EstrelasGalaxy(
-                semente: 29, total: 22, raioMax: 1.9, opacidade: 0.85)),
+                semente: 29,
+                total: estrelasPerto,
+                raioMax: 1.9,
+                opacidade: 0.85)),
       ),
       // Vinheta suave nas bordas pra dar volume sem blur pesado.
       const DecoratedBox(
@@ -162,15 +183,16 @@ class FundoEspacialGalaxy extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final semAnimacao = MediaQuery.of(context).disableAnimations;
+    final capacidade = context.capacidade;
     final controller = rolagem;
     return IgnorePointer(
       child: RepaintBoundary(
         child: (semAnimacao || controller == null)
-            ? _camadas(0)
+            ? _camadas(0, capacidade)
             : AnimatedBuilder(
                 animation: controller,
-                builder: (_, __) =>
-                    _camadas(controller.hasClients ? controller.offset : 0),
+                builder: (_, __) => _camadas(
+                    controller.hasClients ? controller.offset : 0, capacidade),
               ),
       ),
     );
@@ -256,21 +278,33 @@ class _PressGalaxyState extends State<PressGalaxy> {
       );
     }
     if (semAnimacao) return conteudo;
+    // Moderno encolhe um tico mais e responde mais rápido;
+    // fraco mantém o toque leve de sempre.
+    final escalaToque = switch (context.capacidade.qualidade) {
+      QualidadeGalaxy.essencial => 0.955,
+      QualidadeGalaxy.equilibrada => 0.95,
+      QualidadeGalaxy.alta => 0.945,
+    };
     return Semantics(
       button: widget.onTap != null,
       label: widget.rotuloSemantico,
-      child: Listener(
-        onPointerDown: (_) => _muda(true),
-        onPointerUp: (_) => _muda(false),
-        onPointerCancel: (_) => _muda(false),
-        child: AnimatedScale(
-          scale: _pressionado ? 0.955 : 1,
-          duration: const Duration(milliseconds: 130),
-          curve: Curves.easeOutCubic,
-          child: AnimatedOpacity(
-            opacity: _pressionado ? 0.88 : 1,
+      child: MouseRegion(
+        // Tablet/desktop/web: cursor de mãozinha no que é clicável.
+        cursor:
+            widget.onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
+        child: Listener(
+          onPointerDown: (_) => _muda(true),
+          onPointerUp: (_) => _muda(false),
+          onPointerCancel: (_) => _muda(false),
+          child: AnimatedScale(
+            scale: _pressionado ? escalaToque : 1,
             duration: const Duration(milliseconds: 130),
-            child: conteudo,
+            curve: Curves.easeOutCubic,
+            child: AnimatedOpacity(
+              opacity: _pressionado ? 0.88 : 1,
+              duration: const Duration(milliseconds: 130),
+              child: conteudo,
+            ),
           ),
         ),
       ),
@@ -438,12 +472,15 @@ class _CartaoInclinavelGalaxyState extends State<CartaoInclinavelGalaxy> {
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.of(context).disableAnimations) return widget.child;
+    // Aparelho moderno inclina um pouco mais (reflexo acompanha);
+    // fraco mantém o limite curto e barato de sempre.
+    final limite = context.capacidade.inclinacaoMaximaCartao;
     return GestureDetector(
       // Arrastar inclina; limite curto pra não virar o cartão.
       onPanStart: (_) => HapticFeedback.selectionClick(),
       onPanUpdate: (d) => setState(() {
-        _tiltY = (_tiltY + d.delta.dx * 0.004).clamp(-0.14, 0.14);
-        _tiltX = (_tiltX - d.delta.dy * 0.004).clamp(-0.14, 0.14);
+        _tiltY = (_tiltY + d.delta.dx * 0.004).clamp(-limite, limite);
+        _tiltX = (_tiltX - d.delta.dy * 0.004).clamp(-limite, limite);
       }),
       onPanEnd: (_) => _voltar(),
       onPanCancel: _voltar,

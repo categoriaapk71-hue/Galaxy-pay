@@ -4,6 +4,7 @@
 // órbita, TON 618, Galaxy Coin e o slogan "Teu dinheiro, tua órbita.".
 import 'package:flutter/material.dart';
 
+import '../core/capacidade_aparelho.dart';
 import '../core/design_tokens.dart' show RaioGalaxy;
 
 abstract final class CoresGalaxy {
@@ -38,6 +39,10 @@ const fontesFallback = ['Roboto', 'sans-serif'];
 ThemeData temaGalaxyEscuro() {
   final base = ThemeData.dark(useMaterial3: true);
   return base.copyWith(
+    // Densidade adaptativa: toque confortável no celular,
+    // compacto onde tem mouse/teclado (tablet/desktop/web).
+    visualDensity: VisualDensity.adaptivePlatformDensity,
+    focusColor: CoresGalaxy.ciano,
     scaffoldBackgroundColor: CoresGalaxy.fundoEscuro,
     colorScheme: const ColorScheme.dark(
       primary: CoresGalaxy.ciano,
@@ -130,6 +135,94 @@ ThemeData temaGalaxyEscuro() {
   );
 }
 
+/// Tema claro Galaxy: mesma identidade (ciano/dourado/órbita),
+/// fundo claro pra quem prefere. PRONTO mas ainda não é o padrão:
+/// as telas atuais usam os tokens escuros direto, então ligar o
+/// claro antes de migrar os tokens deixaria tela misturada.
+/// A identidade oficial segue o espaço profundo escuro; o claro
+/// entra quando os tokens forem por tema, sem quebrar nada.
+ThemeData temaGalaxyClaro() {
+  final base = ThemeData.light(useMaterial3: true);
+  const fundoClaro = Color(0xFFEEF4FF);
+  const tinta = CoresGalaxy.tinta;
+  // Ciano escurecido pra contraste AA em fundo claro.
+  const cianoClaro = Color(0xFF0369A1);
+  return base.copyWith(
+    visualDensity: VisualDensity.adaptivePlatformDensity,
+    focusColor: cianoClaro,
+    scaffoldBackgroundColor: fundoClaro,
+    colorScheme: const ColorScheme.light(
+      primary: cianoClaro,
+      secondary: CoresGalaxy.ambar,
+      surface: Colors.white,
+      onSurface: tinta,
+      error: Color(0xFFBE123C),
+    ),
+    textTheme: base.textTheme.apply(
+      fontFamily: fonteGalaxy,
+      fontFamilyFallback: fontesFallback,
+      bodyColor: tinta,
+      displayColor: tinta,
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: Color(0xFFB9C6E8))),
+      focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: cianoClaro, width: 2)),
+    ),
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: GalaxyPageTransitionsBuilder(),
+      TargetPlatform.iOS: GalaxyPageTransitionsBuilder(),
+    }),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: CoresGalaxy.dourado,
+        foregroundColor: const Color(0xFF241A02),
+        minimumSize: const Size.fromHeight(56),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        textStyle: const TextStyle(
+            fontFamily: fonteGalaxy,
+            fontFamilyFallback: fontesFallback,
+            fontSize: 17,
+            fontWeight: FontWeight.bold),
+      ),
+    ),
+  );
+}
+
+/// Alto contraste (acessibilidade do sistema): texto branco puro,
+/// bordas fortes e foco bem visível, mantendo ciano/dourado.
+ThemeData temaGalaxyAltoContraste() {
+  final base = temaGalaxyEscuro();
+  return base.copyWith(
+    colorScheme: const ColorScheme.highContrastDark(
+      primary: CoresGalaxy.ciano,
+      secondary: CoresGalaxy.dourado,
+      surface: Color(0xFF000000),
+      onSurface: Colors.white,
+    ),
+    scaffoldBackgroundColor: Colors.black,
+    textTheme: base.textTheme.apply(
+      bodyColor: Colors.white,
+      displayColor: Colors.white,
+    ),
+    inputDecorationTheme: base.inputDecorationTheme.copyWith(
+      fillColor: Colors.black,
+      enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: Colors.white, width: 1.6)),
+      focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: CoresGalaxy.ciano, width: 3)),
+    ),
+  );
+}
+
 // Tema Galaxy (tokens/formas) e transições leves.
 
 // ui/theme Galaxy Pay: cores, tipografia e formas arredondadas
@@ -184,14 +277,20 @@ const duracaoTransicao = Duration(milliseconds: 260);
 Widget _transicaoGalaxy(BuildContext context, Animation<double> animacao,
     Animation<double> secundaria, Widget filho) {
   if (MediaQuery.of(context).disableAnimations) return filho;
+  // 120 Hz: deslize um pouco maior e mais quadros = sensação de
+  // app premium; aparelho fraco: deslize curto e barato.
+  final deslize = switch (context.capacidade.qualidade) {
+    QualidadeGalaxy.essencial => 0.045,
+    QualidadeGalaxy.equilibrada => 0.06,
+    QualidadeGalaxy.alta => 0.075,
+  };
   final entrada = CurvedAnimation(parent: animacao, curve: Curves.easeOutCubic);
   final recuo = CurvedAnimation(parent: secundaria, curve: Curves.easeOutCubic);
   return FadeTransition(
     opacity: entrada,
     child: SlideTransition(
-      position:
-          Tween<Offset>(begin: const Offset(0.045, 0.012), end: Offset.zero)
-              .animate(entrada),
+      position: Tween<Offset>(begin: Offset(deslize, 0.012), end: Offset.zero)
+          .animate(entrada),
       child: ScaleTransition(
         scale: Tween<double>(begin: 0.985, end: 1).animate(entrada),
         child: SlideTransition(
@@ -237,7 +336,7 @@ Route<T> rotaAnimada<T>(Widget pagina, {RouteSettings? settings}) =>
 Widget transicaoSuave(BuildContext context, Widget filho, Key chave) {
   final semAnimacao = MediaQuery.of(context).disableAnimations;
   return AnimatedSwitcher(
-    duration: semAnimacao ? Duration.zero : duracaoTransicao,
+    duration: semAnimacao ? Duration.zero : context.capacidade.duracaoTransicao,
     switchInCurve: Curves.easeOutCubic,
     switchOutCurve: Curves.easeInCubic,
     transitionBuilder: (filho, animacao) => FadeTransition(
